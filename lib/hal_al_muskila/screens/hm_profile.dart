@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:active_ecommerce_seller_app/app_theme.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_api.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_models.dart';
@@ -84,9 +86,14 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
     });
     try {
       final changes = <String, dynamic>{};
+      String? uploadedPhotoUrl;
       if (_avatarPath != null) {
-        changes["avatar_upload_id"] =
-            (await _repo.upload(_avatarPath!, type: "avatar")).uploadId;
+        final up = await _repo.upload(_avatarPath!, type: "avatar");
+        changes["avatar_upload_id"] = up.uploadId;
+        if (up.url.isNotEmpty) {
+          changes["photo"] = up.url;
+          uploadedPhotoUrl = up.url;
+        }
       }
       if (_name.text.trim() != p.name) changes["name"] = _name.text.trim();
       if (_title.text.trim() != p.professionTitle) {
@@ -102,11 +109,12 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
         changes["experience_years"] = exp;
       }
       if (_bio.text.trim() != p.bio) changes["bio"] = _bio.text.trim();
-      final sk = _skills.text
-          .split(",")
-          .map((e) => e.trim())
-          .where((e) => e.isNotEmpty)
-          .toList();
+      final sk =
+          _skills.text
+              .split(",")
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
       if (sk.join(",") != p.skills.join(",")) changes["skills"] = sk;
       if (_allowCustomBargain != p.allowCustomBargain) {
         changes["allow_custom_bargain"] = _allowCustomBargain;
@@ -124,8 +132,13 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
 
       final updated = await _repo.updateProfile(changes);
       if (!mounted) return;
+      final refreshed =
+          (uploadedPhotoUrl != null && (updated.photo?.isEmpty ?? true))
+              ? await _repo.profile().catchError((_) => updated)
+              : updated;
+      if (!mounted) return;
       setState(() {
-        _profile = updated;
+        _profile = refreshed;
         _avatarPath = null;
         _saving = false;
       });
@@ -144,183 +157,603 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
     }
   }
 
+  Future<void> _pickAvatar() async {
+    final img = await hmPickImage(context);
+    if (img != null && mounted) {
+      setState(() => _avatarPath = img);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = _profile;
     final cats = _meta?.categories ?? const [];
+    final skillTags = _skills.text
+        .split(",")
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
     return Scaffold(
       backgroundColor: MyTheme.paper,
       appBar: hmAppBar(
         context,
         "Specialist Profile",
         showBack: widget.showBack,
+        actions: [
+          if (p != null)
+            IconButton(
+              tooltip: "Schedule",
+              icon: const Icon(Icons.schedule_outlined, color: MyTheme.navy),
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => HmScheduleScreen(profile: p)),
+                );
+                _load();
+              },
+            ),
+        ],
       ),
+      bottomNavigationBar: p == null
+          ? null
+          : SafeArea(
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                decoration: BoxDecoration(
+                  color: MyTheme.white,
+                  border: const Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+                ),
+                child: HmButton(
+                  label: _avatarPath != null
+                      ? "Save Photo & Changes"
+                      : "Save Changes",
+                  busy: _saving,
+                  onPressed: p.isSuspended ? null : _save,
+                ),
+              ),
+            ),
       body: p == null
           ? (_error != null
               ? HmErrorView(message: hmErrorText(_error!), onRetry: _load)
               : const Center(child: CircularProgressIndicator()))
-          : RefreshIndicator(
-              color: MyTheme.navy,
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  HmCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+          : AbsorbPointer(
+              absorbing: p.isSuspended,
+              child: RefreshIndicator(
+                color: MyTheme.navy,
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                  children: [
+                    if (p.isSuspended)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFBE7E4),
+                          borderRadius:
+                              BorderRadius.circular(MyTheme.radius_control),
+                          border: Border.all(
+                              color: MyTheme.red.withValues(alpha: 0.25)),
+                        ),
+                        child: Row(
                           children: [
-                            HmNetImage(url: p.photo, size: 60),
-                            const SizedBox(width: 14),
+                            const Icon(Icons.block_outlined,
+                                color: MyTheme.red, size: 18),
+                            const SizedBox(width: 8),
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              child: Text(
+                                "Account suspended. Profile editing is disabled.",
+                                style:
+                                    AppTheme.body(size: 13, color: MyTheme.red),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                    // ---- Hero Profile Card ---------------------------------
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: MyTheme.navy,
+                        borderRadius: BorderRadius.circular(MyTheme.radius_card),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              GestureDetector(
+                                onTap: _pickAvatar,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Container(
+                                      width: 74,
+                                      height: 74,
+                                      padding: const EdgeInsets.all(2.5),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: _avatarPath != null
+                                              ? MyTheme.amber
+                                              : Colors.white
+                                                  .withValues(alpha: 0.45),
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: ClipOval(
+                                        child: _avatarPath != null
+                                            ? Image.file(
+                                                File(_avatarPath!),
+                                                fit: BoxFit.cover,
+                                              )
+                                            : HmNetImage(
+                                                url: p.photo,
+                                                size: 70,
+                                              ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: -2,
+                                      bottom: -2,
+                                      child: Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          color: _avatarPath != null
+                                              ? MyTheme.amber
+                                              : MyTheme.white,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                              color: MyTheme.navy, width: 2),
+                                        ),
+                                        child: Icon(
+                                          Icons.camera_alt_rounded,
+                                          size: 14,
+                                          color: _avatarPath != null
+                                              ? MyTheme.white
+                                              : MyTheme.navy,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      p.name.isEmpty
+                                          ? "Specialist"
+                                          : p.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTheme.display(
+                                          size: 20, color: MyTheme.white),
+                                    ),
+                                    if (p.professionTitle.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        p.professionTitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTheme.body(
+                                          size: 13,
+                                          color: Colors.white
+                                              .withValues(alpha: 0.8),
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: [
+                                        HmPill(
+                                          p.isVerified
+                                              ? "Verified Pro"
+                                              : "Pending KYC",
+                                          bg: p.isVerified
+                                              ? const Color(0xFF1E6F4E)
+                                              : Colors.white
+                                                  .withValues(alpha: 0.14),
+                                          fg: MyTheme.white,
+                                        ),
+                                        HmPill(
+                                          p.isOnline ? "Online" : "Offline",
+                                          bg: Colors.white
+                                              .withValues(alpha: 0.14),
+                                          fg: MyTheme.white,
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (_avatarPath != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: MyTheme.amber.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
                                 children: [
-                                  Text(p.name,
-                                      style: AppTheme.display(size: 18)),
-                                  Text(
-                                    "${p.rating.toStringAsFixed(1)} ★ · ${p.jobsCompleted} jobs",
-                                    style: AppTheme.body(
-                                        size: 13, color: MyTheme.medium_grey),
+                                  const Icon(Icons.info_outline,
+                                      size: 15, color: Color(0xFFFFD89A)),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      "New photo selected. Tap Save below to upload.",
+                                      style: AppTheme.body(
+                                          size: 12,
+                                          color: const Color(0xFFFFE7C2)),
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                            OutlinedButton(
-                              onPressed: () async {
-                                final img = await hmPickImage(context);
-                                if (img != null) {
-                                  setState(() => _avatarPath = img);
-                                }
-                              },
-                              child: Text(_avatarPath == null
-                                  ? "Photo"
-                                  : "Selected"),
-                            ),
                           ],
-                        ),
-                      ],
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(
+                                  MyTheme.radius_control),
+                            ),
+                            child: Row(
+                              children: [
+                                _heroStat(
+                                  "Rating",
+                                  "${p.rating.toStringAsFixed(1)} ★ (${p.reviewsCount})",
+                                ),
+                                _heroDivider(),
+                                _heroStat("Completed", "${p.jobsCompleted}"),
+                                _heroDivider(),
+                                _heroStat("On-Time", "${p.onTimePercentage}%"),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  HmCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+
+                    const SizedBox(height: 12),
+
+                    // ---- Quick Management Shortcuts ------------------------
+                    Row(
                       children: [
-                        TextField(
-                          controller: _name,
-                          decoration: hmInput("Name",
-                              error: _errors["name"]?.firstOrNull),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _title,
-                          decoration: hmInput("Profession title",
-                              error: _errors["profession_title"]?.firstOrNull),
-                        ),
-                        if (cats.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            value: cats.any((c) => c.id == _categoryId)
-                                ? _categoryId
-                                : cats.first.id,
-                            decoration: hmInput("Primary Category"),
-                            items: cats
-                                .map((c) => DropdownMenuItem(
-                                    value: c.id, child: Text(c.name)))
-                                .toList(),
-                            onChanged: (v) {
-                              if (v != null) setState(() => _categoryId = v);
+                        Expanded(
+                          child: _quickLink(
+                            icon: Icons.schedule_outlined,
+                            label: "Schedule",
+                            onTap: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      HmScheduleScreen(profile: p),
+                                ),
+                              );
+                              _load();
                             },
                           ),
-                        ],
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _visit,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                        decimal: true),
-                                decoration: hmInput("Visit Fee (OMR)",
-                                    error:
-                                        _errors["visit_price"]?.firstOrNull),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _quickLink(
+                            icon: Icons.location_on_outlined,
+                            label: "Area & GPS",
+                            onTap: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      HmLocationScreen(profile: p),
+                                ),
+                              );
+                              _load();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _quickLink(
+                            icon: Icons.verified_user_outlined,
+                            label: "KYC Docs",
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => HmKycScreen(profile: p),
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextField(
-                                controller: _hourly,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                        decimal: true),
-                                decoration: hmInput("Hourly Rate (OMR)",
-                                    error:
-                                        _errors["hourly_rate"]?.firstOrNull),
-                              ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 16),
+                    _sectionHeader(
+                      Icons.badge_outlined,
+                      "Identity & Trade",
+                      "Shown on your public specialist card",
+                    ),
+                    HmCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextField(
+                            controller: _name,
+                            decoration: hmInput("Display Name",
+                                error: _errors["name"]?.firstOrNull),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _title,
+                            decoration: hmInput("Profession Title",
+                                hint: "e.g. Senior AC & HVAC Technician",
+                                error: _errors["profession_title"]?.firstOrNull),
+                          ),
+                          if (cats.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<String>(
+                              initialValue: cats.any((c) => c.id == _categoryId)
+                                  ? _categoryId
+                                  : cats.first.id,
+                              decoration: hmInput("Primary Category"),
+                              items: cats
+                                  .map((c) => DropdownMenuItem(
+                                      value: c.id, child: Text(c.name)))
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) setState(() => _categoryId = v);
+                              },
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _exp,
-                          keyboardType: TextInputType.number,
-                          decoration: hmInput("Experience (years)"),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _skills,
-                          decoration: hmInput("Skills (comma separated)"),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _bio,
-                          maxLines: 3,
-                          decoration: hmInput("Bio"),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  HmCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text("Allow Customer Bargaining"),
-                          value: _allowCustomBargain,
-                          onChanged: (v) =>
-                              setState(() => _allowCustomBargain = v),
-                        ),
-                        if (_allowCustomBargain) ...[
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
                           TextField(
-                            controller: _minBargain,
-                            keyboardType:
-                                const TextInputType.numberWithOptions(
-                                    decimal: true),
-                            decoration: hmInput("Minimum Acceptable Price (OMR)",
-                                error:
-                                    _errors["min_custom_price"]?.firstOrNull),
+                            controller: _exp,
+                            keyboardType: TextInputType.number,
+                            decoration: hmInput("Experience (years)"),
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  HmButton(
-                    label: "Save changes",
-                    busy: _saving,
-                    onPressed: p.isSuspended ? null : _save,
-                  ),
-                ],
+
+                    const SizedBox(height: 16),
+                    _sectionHeader(
+                      Icons.payments_outlined,
+                      "Rates & Pricing",
+                      "Base visit fee and hourly labor rate",
+                    ),
+                    HmCard(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _visit,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              decoration: hmInput("Visit Fee (OMR)",
+                                  error: _errors["visit_price"]?.firstOrNull),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: _hourly,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              decoration: hmInput("Hourly Rate (OMR)",
+                                  error: _errors["hourly_rate"]?.firstOrNull),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+                    _sectionHeader(
+                      Icons.build_circle_outlined,
+                      "Skills & Bio",
+                      "Comma-separated skills appear as badges",
+                    ),
+                    HmCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextField(
+                            controller: _skills,
+                            onChanged: (_) => setState(() {}),
+                            decoration: hmInput(
+                              "Skills (comma separated)",
+                              hint: "Split AC, Gas Refill, Compressor",
+                            ),
+                          ),
+                          if (skillTags.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: skillTags
+                                  .map((s) => HmPill(
+                                        s,
+                                        bg: MyTheme.blue_tint,
+                                        fg: MyTheme.navy,
+                                      ))
+                                  .toList(),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _bio,
+                            maxLines: 3,
+                            decoration: hmInput("Bio / About You"),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+                    _sectionHeader(
+                      Icons.handshake_outlined,
+                      "Bargaining Rules",
+                      "Control custom price offers from customers",
+                    ),
+                    HmCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            activeThumbColor: MyTheme.navy,
+                            title: Text(
+                              "Allow Customer Bargaining",
+                              style: AppTheme.body(
+                                  size: 14.5, weight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              "Let customers propose custom prices in chat",
+                              style: AppTheme.body(
+                                  size: 12, color: MyTheme.medium_grey),
+                            ),
+                            value: _allowCustomBargain,
+                            onChanged: (v) =>
+                                setState(() => _allowCustomBargain = v),
+                          ),
+                          if (_allowCustomBargain) ...[
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _minBargain,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              decoration: hmInput(
+                                  "Minimum Acceptable Price (OMR)",
+                                  error: _errors["min_custom_price"]
+                                      ?.firstOrNull),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
     );
   }
+
+  Widget _heroStat(String label, String value) => Expanded(
+        child: Column(
+          children: [
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.body(
+                size: 13.5,
+                weight: FontWeight.w700,
+                color: MyTheme.white,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: AppTheme.body(
+                size: 11,
+                color: Colors.white.withValues(alpha: 0.72),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _heroDivider() => Container(
+        width: 1,
+        height: 26,
+        color: Colors.white.withValues(alpha: 0.16),
+      );
+
+  Widget _quickLink({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) =>
+      Material(
+        color: MyTheme.white,
+        borderRadius: BorderRadius.circular(MyTheme.radius_control),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(MyTheme.radius_control),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(MyTheme.radius_control),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
+            ),
+            child: Column(
+              children: [
+                Icon(icon, size: 19, color: MyTheme.navy),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.body(
+                    size: 12,
+                    weight: FontWeight.w600,
+                    color: MyTheme.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _sectionHeader(IconData icon, String title, String subtitle) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8, left: 2),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: MyTheme.navy),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTheme.body(
+                      size: 14.5,
+                      weight: FontWeight.w700,
+                      color: MyTheme.ink,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style:
+                        AppTheme.body(size: 11.5, color: MyTheme.medium_grey),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 /// Day-wise Schedule & Slots Manager (`PUT /seller/muskila/schedule`).
@@ -403,28 +836,45 @@ class _HmScheduleScreenState extends State<HmScheduleScreen> {
                 children: [
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(d.$2,
-                        style: AppTheme.body(size: 15, weight: FontWeight.w600)),
+                    title: Text(
+                      d.$2,
+                      style: AppTheme.body(size: 15, weight: FontWeight.w600),
+                    ),
                     value: _open[d.$1] ?? false,
                     onChanged: (v) => setState(() => _open[d.$1] = v),
                   ),
                   if ((_open[d.$1] ?? false) && _metaSlots.isNotEmpty)
-                    Wrap(
-                      spacing: 8,
-                      children: _metaSlots.map((s) {
-                        final selected = _slots[d.$1]!.contains(s.id);
-                        return FilterChip(
-                          label: Text(s.label),
-                          selected: selected,
-                          onSelected: (on) {
-                            setState(() {
-                              on
-                                  ? _slots[d.$1]!.add(s.id)
-                                  : _slots[d.$1]!.remove(s.id);
-                            });
-                          },
-                        );
-                      }).toList(),
+                    Column(
+                      children: [
+                        for (int i = 0; i < _metaSlots.length; i += 2) ...[
+                          if (i > 0) const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              for (int j = 0; j < 2; j++) ...[
+                                if (j > 0) const SizedBox(width: 8),
+                                if (i + j < _metaSlots.length)
+                                  Expanded(
+                                    child: _slotChip(
+                                      label: _metaSlots[i + j].label,
+                                      selected: _slots[d.$1]!
+                                          .contains(_metaSlots[i + j].id),
+                                      onTap: () {
+                                        final id = _metaSlots[i + j].id;
+                                        setState(() {
+                                          _slots[d.$1]!.contains(id)
+                                              ? _slots[d.$1]!.remove(id)
+                                              : _slots[d.$1]!.add(id);
+                                        });
+                                      },
+                                    ),
+                                  )
+                                else
+                                  const Expanded(child: SizedBox.shrink()),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ],
                     ),
                 ],
               ),
@@ -437,6 +887,39 @@ class _HmScheduleScreenState extends State<HmScheduleScreen> {
       ),
     );
   }
+  Widget _slotChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) =>
+      Material(
+        color: selected ? MyTheme.navy : MyTheme.paper,
+        borderRadius: BorderRadius.circular(MyTheme.radius_control),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(MyTheme.radius_control),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(MyTheme.radius_control),
+              border: Border.all(
+                color: selected ? MyTheme.navy : const Color(0xFFD1D5DB),
+              ),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.body(
+                size: 12.5,
+                weight: FontWeight.w600,
+                color: selected ? MyTheme.white : MyTheme.ink,
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 /// Service Area, Map Pin & Coverage Radius (`PUT /seller/muskila/location`).
@@ -479,13 +962,15 @@ class _HmLocationScreenState extends State<HmLocationScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      hmToast(await _repo.updateLocation({
-        "lat": _pin.latitude,
-        "lng": _pin.longitude,
-        "location_label": _label.text.trim(),
-        "service_areas": _selectedAreas.toList(),
-        "radius_km": _radius.round(),
-      }));
+      hmToast(
+        await _repo.updateLocation({
+          "lat": _pin.latitude,
+          "lng": _pin.longitude,
+          "location_label": _label.text.trim(),
+          "service_areas": _selectedAreas.toList(),
+          "radius_km": _radius.round(),
+        }),
+      );
       if (mounted) Navigator.pop(context);
     } catch (e) {
       hmToastError(e);
@@ -522,10 +1007,14 @@ class _HmLocationScreenState extends State<HmLocationScreen> {
                     markers: [
                       Marker(
                         point: _pin,
-                        width: 40,
-                        height: 40,
-                        child: const Icon(Icons.location_pin,
-                            color: MyTheme.red, size: 38),
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.topCenter,
+                        child: const Icon(
+                          Icons.location_pin,
+                          color: MyTheme.red,
+                          size: 38,
+                        ),
                       ),
                     ],
                   ),
@@ -539,10 +1028,14 @@ class _HmLocationScreenState extends State<HmLocationScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TextField(
-                    controller: _label, decoration: hmInput("Location label")),
+                  controller: _label,
+                  decoration: hmInput("Location label"),
+                ),
                 const SizedBox(height: 12),
-                Text("Coverage Radius: ${_radius.round()} km",
-                    style: AppTheme.body(size: 14, weight: FontWeight.w600)),
+                Text(
+                  "Coverage Radius: ${_radius.round()} km",
+                  style: AppTheme.body(size: 14, weight: FontWeight.w600),
+                ),
                 Slider(
                   value: _radius,
                   min: 1,
@@ -552,20 +1045,43 @@ class _HmLocationScreenState extends State<HmLocationScreen> {
                 ),
                 if (_allAreas.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  Text("Service Areas",
-                      style: AppTheme.body(size: 14, weight: FontWeight.w600)),
+                  Text(
+                    "Service Areas",
+                    style: AppTheme.body(size: 14, weight: FontWeight.w600),
+                  ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
-                    children: _allAreas.map((a) {
-                      return FilterChip(
-                        label: Text(a),
-                        selected: _selectedAreas.contains(a),
-                        onSelected: (on) => setState(() => on
-                            ? _selectedAreas.add(a)
-                            : _selectedAreas.remove(a)),
-                      );
-                    }).toList(),
+                    children:
+                        _allAreas.map((a) {
+                          final selected = _selectedAreas.contains(a);
+                          return FilterChip(
+                            label: Text(
+                              a,
+                              style: AppTheme.body(
+                                size: 12.5,
+                                weight: FontWeight.w500,
+                                color: selected ? MyTheme.white : MyTheme.ink,
+                              ),
+                            ),
+                            selected: selected,
+                            selectedColor: MyTheme.navy,
+                            checkmarkColor: MyTheme.white,
+                            backgroundColor: MyTheme.paper,
+                            side: BorderSide(
+                              color: selected
+                                  ? MyTheme.navy
+                                  : const Color(0xFFD1D5DB),
+                            ),
+                            onSelected:
+                                (on) => setState(
+                                  () =>
+                                      on
+                                          ? _selectedAreas.add(a)
+                                          : _selectedAreas.remove(a),
+                                ),
+                          );
+                        }).toList(),
                   ),
                 ],
               ],
@@ -636,4 +1152,3 @@ class HmKycScreen extends StatelessWidget {
     );
   }
 }
-

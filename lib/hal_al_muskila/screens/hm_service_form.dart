@@ -85,17 +85,19 @@ class _HmServiceFormState extends State<HmServiceForm> {
         "estimated_time": _time.text.trim(),
         "warranty": _warranty.text.trim(),
         "description": _desc.text.trim(),
-        "inclusions": _inclusions.text
-            .split(",")
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList(),
+        "inclusions":
+            _inclusions.text
+                .split(",")
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList(),
         if (imageId != null) "image_id": imageId,
         "published": _published,
       };
-      final msg = widget.service == null
-          ? await _repo.createService(body)
-          : await _repo.updateService(widget.service!.id, body);
+      final msg =
+          widget.service == null
+              ? await _repo.createService(body)
+              : await _repo.updateService(widget.service!.id, body);
       if (!mounted) return;
       hmToast(msg);
       Navigator.pop(context, true);
@@ -125,10 +127,15 @@ class _HmServiceFormState extends State<HmServiceForm> {
                   DropdownButtonFormField<String>(
                     value: _categoryId,
                     decoration: hmInput("Category"),
-                    items: cats
-                        .map((c) => DropdownMenuItem(
-                            value: c.id, child: Text(c.name)))
-                        .toList(),
+                    items:
+                        cats
+                            .map(
+                              (c) => DropdownMenuItem(
+                                value: c.id,
+                                child: Text(c.name),
+                              ),
+                            )
+                            .toList(),
                     onChanged: (v) {
                       if (v != null) setState(() => _categoryId = v);
                     },
@@ -136,25 +143,34 @@ class _HmServiceFormState extends State<HmServiceForm> {
                   const SizedBox(height: 12),
                 ],
                 TextField(
-                    controller: _title, decoration: hmInput("Service title")),
+                  controller: _title,
+                  decoration: hmInput("Service title"),
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _price,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: hmInput("Starting price (OMR)"),
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                    controller: _time, decoration: hmInput("Estimated time")),
+                  controller: _time,
+                  decoration: hmInput("Estimated time"),
+                ),
                 const SizedBox(height: 12),
                 TextField(
-                    controller: _warranty, decoration: hmInput("Warranty")),
+                  controller: _warranty,
+                  decoration: hmInput("Warranty"),
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _inclusions,
-                  decoration: hmInput("Inclusions (comma separated)",
-                      hint: "Inspection, Cleaning, Gas check"),
+                  decoration: hmInput(
+                    "Inclusions (comma separated)",
+                    hint: "Inspection, Cleaning, Gas check",
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -170,7 +186,8 @@ class _HmServiceFormState extends State<HmServiceForm> {
                   },
                   icon: const Icon(Icons.photo_outlined),
                   label: Text(
-                      _photoPath == null ? "Upload Photo" : "Photo selected"),
+                    _photoPath == null ? "Upload Photo" : "Photo selected",
+                  ),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -188,4 +205,3 @@ class _HmServiceFormState extends State<HmServiceForm> {
     );
   }
 }
-

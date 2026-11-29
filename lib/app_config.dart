@@ -1,11 +1,9 @@
-
 var this_year = DateTime.now().year.toString();
 
 class AppConfig {
   static String copyright_text =
       "© Dokan $this_year"; //this shows in the splash screen
-  static String app_name =
-      "Dokan Seller App"; //this shows in the splash screen
+  static String app_name = "Dokan Seller App"; //this shows in the splash screen
   static String purchase_code =
       "0000"; //enter your purchase code for the app from codecanyon
   static String system_key =
@@ -20,7 +18,6 @@ class AppConfig {
   static bool app_language_rtl = false;
 
   //configure this
-
 
   static const DOMAIN_PATH = '10.10.10.189:8000';
 

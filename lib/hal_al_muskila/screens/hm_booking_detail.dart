@@ -207,9 +207,39 @@ class _HmBookingDetailState extends State<HmBookingDetail> {
   @override
   Widget build(BuildContext context) {
     final b = _booking;
+    final actions = b == null ? const <String>[] : _effectiveActions(b);
+    final primaryActions =
+        actions.where((a) => a != "reject" && a != "cancel").toList();
     return Scaffold(
       backgroundColor: MyTheme.paper,
       appBar: hmAppBar(context, b?.bookingNumber ?? "Booking"),
+      bottomNavigationBar: b == null || primaryActions.isEmpty
+          ? null
+          : SafeArea(
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                decoration: BoxDecoration(
+                  color: MyTheme.white,
+                  border:
+                      const Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (int i = 0; i < primaryActions.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      HmButton(
+                        label: _labels[primaryActions[i]] ?? primaryActions[i],
+                        busy: _busyAction == primaryActions[i],
+                        onPressed: _busyAction == null
+                            ? () => _onAction(primaryActions[i])
+                            : null,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
       body: b == null
           ? (_error != null
               ? HmErrorView(message: hmErrorText(_error!), onRetry: _load)
@@ -425,28 +455,36 @@ class _HmBookingDetailState extends State<HmBookingDetail> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  ..._actionButtons(b),
+                  ..._negativeButtons(actions),
                 ],
               ),
             ),
     );
   }
 
-  List<Widget> _actionButtons(HmBooking b) {
-    final out = <Widget>[];
-    final main = b.nextActions
-        .where((a) => a != "reject" && a != "cancel")
-        .toList();
-    for (final a in main) {
-      out.add(HmButton(
-        label: _labels[a] ?? a,
-        busy: _busyAction == a,
-        onPressed: _busyAction == null ? () => _onAction(a) : null,
-      ));
-      out.add(const SizedBox(height: 10));
+  List<String> _effectiveActions(HmBooking b) {
+    if (b.nextActions.isNotEmpty) return b.nextActions;
+    if (b.status == "cancelled" || b.status == "rejected" || b.step >= 4) {
+      return const [];
     }
+    switch (b.step) {
+      case 0:
+        return const ["accept", "reject"];
+      case 1:
+        return const ["on-the-way", "cancel"];
+      case 2:
+        return const ["start-work"];
+      case 3:
+        return const ["complete"];
+      default:
+        return const [];
+    }
+  }
+
+  List<Widget> _negativeButtons(List<String> actions) {
+    final out = <Widget>[];
     for (final neg in ["reject", "cancel"]) {
-      if (b.nextActions.contains(neg)) {
+      if (actions.contains(neg)) {
         out.add(HmButton(
           label: _labels[neg]!,
           outlined: true,
