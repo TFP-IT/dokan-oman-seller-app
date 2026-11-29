@@ -6,7 +6,6 @@ import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_bookings.d
 import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_earnings.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_instant_requests_sheet.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_job_board.dart';
-import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_profile.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_reviews.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_services.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
@@ -105,10 +104,6 @@ class _HmHomeState extends State<HmHome> {
           _onlineCard(),
           _sectionTitle("Shortcuts"),
           _shortcuts(),
-          _sectionTitle("Money"),
-          _moneyCard(),
-          _sectionTitle("Settings"),
-          _settingsCard(),
           const SizedBox(height: 24),
         ],
       ),
@@ -445,7 +440,42 @@ class _HmHomeState extends State<HmHome> {
       );
 
   Widget _shortcuts() {
-    final items = [
+    Widget tile(IconData icon, String label, VoidCallback onTap) => Expanded(
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(MyTheme.radius_control),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: MyTheme.blue_tint,
+                      borderRadius:
+                          BorderRadius.circular(MyTheme.radius_control),
+                    ),
+                    child: Icon(icon, color: MyTheme.navy),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.body(
+                      size: 13,
+                      weight: FontWeight.w500,
+                      color: MyTheme.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+    final row1 = [
       (
         Icons.receipt_long_outlined,
         "Bookings",
@@ -467,166 +497,41 @@ class _HmHomeState extends State<HmHome> {
         () => _go(const HmEarningsScreen()),
       ),
     ];
+
+    final row2 = [
+      (
+        Icons.task_alt_outlined,
+        "Completed",
+        () => _go(const HmBookingsScreen(initialTab: 2)),
+      ),
+      (
+        Icons.star_outline_rounded,
+        "Reviews",
+        () => _go(const HmReviewsScreen()),
+      ),
+    ];
+
     return Container(
       margin: _gutter,
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       decoration: _surface,
-      child: Row(
-        children: [
-          for (final it in items)
-            Expanded(
-              child: InkWell(
-                onTap: it.$3,
-                borderRadius: BorderRadius.circular(MyTheme.radius_control),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: MyTheme.blue_tint,
-                          borderRadius:
-                              BorderRadius.circular(MyTheme.radius_control),
-                        ),
-                        child: Icon(it.$1, color: MyTheme.navy),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        it.$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.body(
-                          size: 13,
-                          weight: FontWeight.w500,
-                          color: MyTheme.ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _row(IconData icon, String title, String sub, VoidCallback onTap) =>
-      InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12),
-          child: Row(
-            children: [
-              Icon(icon, color: MyTheme.navy, size: 24),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTheme.body(
-                        size: 16,
-                        weight: FontWeight.w500,
-                        color: MyTheme.ink,
-                      ),
-                    ),
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.body(size: 13, color: MyTheme.dark_grey),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded,
-                  size: 20, color: MyTheme.dark_grey),
-            ],
-          ),
-        ),
-      );
-
-  Widget _moneyCard() {
-    final d = _dash;
-    return Container(
-      margin: _gutter,
-      decoration: _surface,
-      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          _row(
-            Icons.account_balance_wallet_outlined,
-            "Balance due",
-            d == null ? "–" : hmMoney(d.balanceDue, _cur),
-            () => _go(const HmEarningsScreen()),
+          Row(
+            children: [
+              for (final it in row1) tile(it.$1, it.$2, it.$3),
+            ],
           ),
-          const Divider(indent: 16, endIndent: 16),
-          _row(
-            Icons.lock_outline_rounded,
-            "Locked in escrow",
-            d == null
-                ? "–"
-                : "${hmMoney(d.pendingEscrow, _cur)} (${d.pendingEscrowCount} jobs)",
-            () => _go(const HmEarningsScreen()),
-          ),
-          const Divider(indent: 16, endIndent: 16),
-          _row(
-            Icons.task_alt_outlined,
-            "Completed jobs",
-            d == null ? "–" : "${d.completedJobs} jobs",
-            () => _tabOrPush(1, const HmBookingsScreen(initialTab: 2)),
-          ),
-          const Divider(indent: 16, endIndent: 16),
-          _row(
-            Icons.star_outline_rounded,
-            "Reviews",
-            d == null ? "–" : "${d.reviewsCount} reviews",
-            () => _go(const HmReviewsScreen()),
+          Row(
+            children: [
+              for (final it in row2) tile(it.$1, it.$2, it.$3),
+              const Expanded(child: SizedBox.shrink()),
+              const Expanded(child: SizedBox.shrink()),
+            ],
           ),
         ],
       ),
     );
   }
-
-  Widget _settingsCard() => Container(
-        margin: _gutter,
-        decoration: _surface,
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            _row(
-              Icons.badge_outlined,
-              "Specialist profile & rates",
-              "Photo, category, fees & bargain floor",
-              () => _tabOrPush(3, const HmProfileScreen()),
-            ),
-            const Divider(indent: 16, endIndent: 16),
-            _row(
-              Icons.schedule_outlined,
-              "Working hours & slots",
-              "Set the days and slots you work",
-              () => _go(HmScheduleScreen(profile: _profile)),
-            ),
-            const Divider(indent: 16, endIndent: 16),
-            _row(
-              Icons.place_outlined,
-              "Service area & GPS",
-              "Coverage areas, map pin & radius",
-              () => _go(HmLocationScreen(profile: _profile)),
-            ),
-            const Divider(indent: 16, endIndent: 16),
-            _row(
-              Icons.verified_user_outlined,
-              "KYC verification & media",
-              "8 verification checks & intro video",
-              () => _go(HmKycScreen(profile: _profile)),
-            ),
-          ],
-        ),
-      );
 }
 

@@ -219,6 +219,7 @@ class HmProfile {
   final bool isSuspended;
   final bool allowCustomBargain;
   final double minCustomPrice;
+  final List<double> bargainPrices;
   final List<String> serviceAreas;
   final double? lat;
   final double? lng;
@@ -252,6 +253,7 @@ class HmProfile {
     required this.isSuspended,
     required this.allowCustomBargain,
     required this.minCustomPrice,
+    this.bargainPrices = const [],
     required this.serviceAreas,
     this.lat,
     this.lng,
@@ -288,6 +290,12 @@ class HmProfile {
       isSuspended: hmBool(j["is_suspended"]),
       allowCustomBargain: hmBool(j["allow_custom_bargain"], true),
       minCustomPrice: hmDouble(j["min_custom_price"]) ?? 0,
+      bargainPrices: ((j["bargain_prices"] ?? j["bargain_tiers"]) is List
+              ? ((j["bargain_prices"] ?? j["bargain_tiers"]) as List)
+                  .map(hmDouble)
+                  .whereType<double>()
+                  .toList()
+              : const <double>[]),
       serviceAreas: hmStrList(j["service_areas"]),
       lat: hmDouble(j["lat"] ?? j["latitude"]),
       lng: hmDouble(j["lng"] ?? j["longitude"]),
