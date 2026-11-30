@@ -1,4 +1,5 @@
 import 'package:active_ecommerce_seller_app/app_theme.dart';
+import 'package:active_ecommerce_seller_app/asli_100/asli_session.dart';
 import 'package:active_ecommerce_seller_app/cook_habibi/ch_api.dart';
 import 'package:active_ecommerce_seller_app/cook_habibi/ch_session.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_session.dart';
@@ -81,6 +82,16 @@ class SellerServices {
       tint: MyTheme.blue_tint,
       open: HmSession.startScreen,
       status: HmSession.getStatus,
+    ),
+    SellerService(
+      id: "asli_100",
+      title: "Asli 100%",
+      subtitle: "Organic produce batches, process video proof, QR & cold-chain orders",
+      icon: Icons.eco_outlined,
+      accent: MyTheme.green,
+      tint: const Color(0xFFE2F3EC),
+      open: AsliSession.startScreen,
+      status: AsliSession.getStatus,
     ),
   ];
 
