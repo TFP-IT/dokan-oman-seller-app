@@ -156,43 +156,40 @@ class _BatchListState extends State<_BatchList>
     return RefreshIndicator(
       color: MyTheme.navy,
       onRefresh: _refresh,
-      child:
-          _items.isEmpty
-              ? const AsliEmptyView(
-                text:
-                    "No batches here yet.\nTap '+ New Batch' to add an organic product & upload video proof.",
-              )
-              : ListView.separated(
-                controller: _scroll,
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                itemCount: _items.length + (_hasMore ? 1 : 0),
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, i) {
-                  if (i >= _items.length) {
-                    return const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  final p = _items[i];
-                  return _BatchTile(
-                    product: p,
-                    onTap: () async {
-                      final saved = await Navigator.push<bool>(
-                        context,
-                        MaterialPageRoute(
-                          builder:
-                              (_) =>
-                                  AsliProductForm(productId: p.id, initial: p),
-                        ),
-                      );
-                      if (saved == true) refreshAll();
-                    },
-                    onQr: () => AsliQrPreviewSheet.show(context, p),
+      child: _items.isEmpty
+          ? const AsliEmptyView(
+              text: "No batches here yet.\nTap '+ New Batch' to add an organic product & upload video proof.",
+            )
+          : ListView.separated(
+              controller: _scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              itemCount: _items.length + (_hasMore ? 1 : 0),
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, i) {
+                if (i >= _items.length) {
+                  return const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Center(child: CircularProgressIndicator()),
                   );
-                },
-              ),
+                }
+                final p = _items[i];
+                return _BatchTile(
+                  product: p,
+                  onTap: () async {
+                    final saved = await Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            AsliProductForm(productId: p.id, initial: p),
+                      ),
+                    );
+                    if (saved == true) refreshAll();
+                  },
+                  onQr: () => AsliQrPreviewSheet.show(context, p),
+                );
+              },
+            ),
     );
   }
 }
@@ -261,11 +258,8 @@ class _BatchTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Icon(
-                          Icons.videocam_outlined,
-                          size: 15,
-                          color: MyTheme.dark_grey,
-                        ),
+                        Icon(Icons.videocam_outlined,
+                            size: 15, color: MyTheme.dark_grey),
                         const SizedBox(width: 3),
                         Text(
                           "${p.stepsCount} steps",
@@ -290,9 +284,7 @@ class _BatchTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: MyTheme.blue_tint,
                         borderRadius: BorderRadius.circular(8),
@@ -300,11 +292,8 @@ class _BatchTile extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.qr_code_2_rounded,
-                            size: 15,
-                            color: MyTheme.navy,
-                          ),
+                          const Icon(Icons.qr_code_2_rounded,
+                              size: 15, color: MyTheme.navy),
                           const SizedBox(width: 4),
                           Text(
                             "QR",
@@ -346,3 +335,4 @@ class _BatchTile extends StatelessWidget {
     );
   }
 }
+
