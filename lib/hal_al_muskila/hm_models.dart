@@ -220,6 +220,7 @@ class HmProfile {
   final bool allowCustomBargain;
   final double minCustomPrice;
   final List<double> bargainPrices;
+  final List<int> bargainQuotas;
   final List<String> serviceAreas;
   final double? lat;
   final double? lng;
@@ -254,6 +255,7 @@ class HmProfile {
     required this.allowCustomBargain,
     required this.minCustomPrice,
     this.bargainPrices = const [],
+    this.bargainQuotas = const [],
     required this.serviceAreas,
     this.lat,
     this.lng,
@@ -290,12 +292,28 @@ class HmProfile {
       isSuspended: hmBool(j["is_suspended"]),
       allowCustomBargain: hmBool(j["allow_custom_bargain"], true),
       minCustomPrice: hmDouble(j["min_custom_price"]) ?? 0,
-      bargainPrices: ((j["bargain_prices"] ?? j["bargain_tiers"]) is List
-              ? ((j["bargain_prices"] ?? j["bargain_tiers"]) as List)
-                  .map(hmDouble)
-                  .whereType<double>()
-                  .toList()
-              : const <double>[]),
+      bargainPrices: (() {
+        final rawTiers = j["bargain_prices"] ?? j["bargain_tiers"];
+        if (rawTiers is! List) return const <double>[];
+        return rawTiers
+            .map((e) => e is Map ? hmDouble(e["price"]) : hmDouble(e))
+            .whereType<double>()
+            .toList();
+      })(),
+      bargainQuotas: (() {
+        final rawQ = j["bargain_quotas"];
+        if (rawQ is List) {
+          return rawQ.map(hmInt).whereType<int>().toList();
+        }
+        final rawTiers = j["bargain_tiers"];
+        if (rawTiers is List) {
+          return rawTiers
+              .map((e) => e is Map ? hmInt(e["quota"] ?? e["remaining_quota"]) : null)
+              .whereType<int>()
+              .toList();
+        }
+        return const <int>[];
+      })(),
       serviceAreas: hmStrList(j["service_areas"]),
       lat: hmDouble(j["lat"] ?? j["latitude"]),
       lng: hmDouble(j["lng"] ?? j["longitude"]),

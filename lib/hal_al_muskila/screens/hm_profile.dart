@@ -39,6 +39,9 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
   final _bargainP1 = TextEditingController();
   final _bargainP2 = TextEditingController();
   final _bargainP3 = TextEditingController();
+  final _bargainQ1 = TextEditingController();
+  final _bargainQ2 = TextEditingController();
+  final _bargainQ3 = TextEditingController();
 
   String _categoryId = "";
   bool _allowCustomBargain = true;
@@ -78,6 +81,12 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
           p.bargainPrices.length > 2
               ? p.bargainPrices[2].toStringAsFixed(3)
               : "";
+      _bargainQ1.text =
+          p.bargainQuotas.isNotEmpty ? p.bargainQuotas[0].toString() : "";
+      _bargainQ2.text =
+          p.bargainQuotas.length > 1 ? p.bargainQuotas[1].toString() : "";
+      _bargainQ3.text =
+          p.bargainQuotas.length > 2 ? p.bargainQuotas[2].toString() : "";
       _categoryId = p.categoryId;
       _allowCustomBargain = p.allowCustomBargain;
       if (mounted) {
@@ -144,9 +153,23 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
             double.tryParse(_bargainP2.text.trim()),
             double.tryParse(_bargainP3.text.trim()),
           ].whereType<double>().where((v) => v > 0).toList();
-      if (bp.join(",") != p.bargainPrices.join(",")) {
+      final bq = [
+        int.tryParse(_bargainQ1.text.trim()) ?? 0,
+        int.tryParse(_bargainQ2.text.trim()) ?? 0,
+        int.tryParse(_bargainQ3.text.trim()) ?? 0,
+      ];
+      if (bp.join(",") != p.bargainPrices.join(",") ||
+          bq.join(",") != p.bargainQuotas.join(",")) {
         changes["bargain_prices"] = bp;
-        changes["bargain_tiers"] = bp;
+        changes["bargain_quotas"] = bq;
+        if (bp.length == 3) {
+          changes["bargain_tiers"] = [
+            {"key": "highest", "label": "Highest", "price": bp[0], "quota": bq[0]},
+            {"key": "mid", "label": "Mid", "price": bp[1], "quota": bq[1]},
+            {"key": "lowest", "label": "Lowest", "price": bp[2], "quota": bq[2]},
+          ];
+          changes["min_custom_price"] = bp[2];
+        }
       }
 
       if (changes.isEmpty) {
@@ -196,10 +219,54 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
     return cats.isNotEmpty ? cats.first.name : "Select category";
   }
 
+  String? _validateBargainPrices() {
+    if (!_allowCustomBargain) return null;
+    final visit = double.tryParse(_visit.text.trim());
+    if (visit == null || visit < 0) {
+      return "Enter a valid Visit Fee.";
+    }
+    final t1 = _bargainP1.text.trim();
+    final t2 = _bargainP2.text.trim();
+    final t3 = _bargainP3.text.trim();
+    if (t1.isEmpty && t2.isEmpty && t3.isEmpty) return null;
+    final top = double.tryParse(t1);
+    final mid = double.tryParse(t2);
+    final min = double.tryParse(t3);
+    if (top == null ||
+        mid == null ||
+        min == null ||
+        top <= 0 ||
+        mid <= 0 ||
+        min <= 0) {
+      return "Please enter valid Top, Mid, and Min prices.";
+    }
+    if (top >= visit) {
+      return "Top price must be less than Visit Fee (${visit.toStringAsFixed(3)}).";
+    }
+    if (top <= mid) {
+      return "Top price must be greater than Mid price.";
+    }
+    if (mid <= min) {
+      return "Mid price must be greater than Min price.";
+    }
+    final q1 = int.tryParse(_bargainQ1.text.trim());
+    final q2 = int.tryParse(_bargainQ2.text.trim());
+    final q3 = int.tryParse(_bargainQ3.text.trim());
+    if (q1 == null || q2 == null || q3 == null || q1 < 0 || q2 < 0 || q3 < 0) {
+      return "Enter valid non-negative quota numbers for Top, Mid, and Min.";
+    }
+    if (q1 + q2 + q3 <= 0) {
+      return "At least one tier must have a quota greater than 0.";
+    }
+    return null;
+  }
+
   Future<void> _openEditorSheet({
     required String title,
     required Widget Function(StateSetter setModalState) content,
+    String? Function()? validate,
   }) async {
+    String? sheetError;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -247,6 +314,24 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
                           ),
                           const SizedBox(height: 10),
                           content(setModalState),
+                          if (sheetError != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFBE7E4),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                sheetError!,
+                                style: AppTheme.body(
+                                  size: 12.5,
+                                  weight: FontWeight.w600,
+                                  color: MyTheme.red,
+                                ),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 18),
                           HmButton(
                             label: "Save Changes",
@@ -255,6 +340,12 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
                                 _saving
                                     ? null
                                     : () async {
+                                      final err = validate?.call();
+                                      if (err != null) {
+                                        setModalState(() => sheetError = err);
+                                        hmToast(err);
+                                        return;
+                                      }
                                       Navigator.pop(ctx);
                                       await _save();
                                     },
@@ -952,6 +1043,7 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
                               onTap:
                                   () => _openEditorSheet(
                                     title: "Bargaining Rules",
+                                    validate: _validateBargainPrices,
                                     content:
                                         (setM) => Column(
                                           crossAxisAlignment:
@@ -984,21 +1076,21 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
                                             if (_allowCustomBargain) ...[
                                               const SizedBox(height: 8),
                                               TextField(
-                                                controller: _minBargain,
+                                                controller: _visit,
                                                 keyboardType:
                                                     const TextInputType.numberWithOptions(
                                                       decimal: true,
                                                     ),
                                                 decoration: hmInput(
-                                                  "Minimum Acceptable Price (OMR)",
+                                                  "Visit Fee (OMR)",
                                                   error:
-                                                      _errors["min_custom_price"]
+                                                      _errors["visit_price"]
                                                           ?.firstOrNull,
                                                 ),
                                               ),
                                               const SizedBox(height: 12),
                                               Text(
-                                                "3 Bargain Offer Prices (OMR)",
+                                                "Bargain Offer Prices & Quotas",
                                                 style: AppTheme.body(
                                                   size: 13,
                                                   weight: FontWeight.w600,
@@ -1009,6 +1101,7 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
                                               Row(
                                                 children: [
                                                   Expanded(
+                                                    flex: 2,
                                                     child: TextField(
                                                       controller: _bargainP1,
                                                       keyboardType:
@@ -1016,12 +1109,28 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
                                                             decimal: true,
                                                           ),
                                                       decoration: hmInput(
-                                                        "Price 1",
+                                                        "Top / Highest (OMR)",
                                                       ),
                                                     ),
                                                   ),
                                                   const SizedBox(width: 8),
                                                   Expanded(
+                                                    child: TextField(
+                                                      controller: _bargainQ1,
+                                                      keyboardType:
+                                                          TextInputType.number,
+                                                      decoration: hmInput(
+                                                        "Quota",
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Row(
+                                                children: [
+                                                  Expanded(
+                                                    flex: 2,
                                                     child: TextField(
                                                       controller: _bargainP2,
                                                       keyboardType:
@@ -1029,12 +1138,28 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
                                                             decimal: true,
                                                           ),
                                                       decoration: hmInput(
-                                                        "Price 2",
+                                                        "Mid (OMR)",
                                                       ),
                                                     ),
                                                   ),
                                                   const SizedBox(width: 8),
                                                   Expanded(
+                                                    child: TextField(
+                                                      controller: _bargainQ2,
+                                                      keyboardType:
+                                                          TextInputType.number,
+                                                      decoration: hmInput(
+                                                        "Quota",
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Row(
+                                                children: [
+                                                  Expanded(
+                                                    flex: 2,
                                                     child: TextField(
                                                       controller: _bargainP3,
                                                       keyboardType:
@@ -1042,7 +1167,18 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
                                                             decimal: true,
                                                           ),
                                                       decoration: hmInput(
-                                                        "Price 3",
+                                                        "Min / Lowest (OMR)",
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: TextField(
+                                                      controller: _bargainQ3,
+                                                      keyboardType:
+                                                          TextInputType.number,
+                                                      decoration: hmInput(
+                                                        "Quota",
                                                       ),
                                                     ),
                                                   ),

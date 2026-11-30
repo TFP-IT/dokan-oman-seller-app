@@ -10,7 +10,7 @@ class AppConfig {
       "123456"; //enter your purchase code for the app from codecanyon
 
   //static const bool HTTPS = true;
-  static const bool HTTPS = false;
+  static const bool HTTPS = true;
 
   //Default language config
   static String default_language = "en";
@@ -19,7 +19,7 @@ class AppConfig {
 
   //configure this
 
-  static const DOMAIN_PATH = '10.10.10.189:8000';
+  static const DOMAIN_PATH = 'dokan.om';
 
   //do not configure these below
   static const String API_ENDPATH = "api/v2";
