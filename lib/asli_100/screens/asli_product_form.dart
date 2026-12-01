@@ -270,13 +270,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
         _location.text =
             farmLoc.isNotEmpty ? farmLoc : _originPresets.first;
         if (cfg.categories.isNotEmpty) {
-          _selectCategory(cfg.categories.first, forceApplyTemplates: true);
-        } else {
-          _steps.add(_StepDraft(
-            stage: _defaultStage(),
-            titleText: "Farm Harvest & Purity Check",
-            occurredAtText: DateFormat("dd MMM yyyy, hh:mm a").format(now),
-          ));
+          _categoryId = cfg.categories.first.id;
         }
       }
     } catch (e) {
@@ -305,29 +299,20 @@ class _AsliProductFormState extends State<AsliProductForm> {
   }) {
     setState(() {
       _categoryId = cat.id;
-      if (forceApplyTemplates ||
-          (_steps.isEmpty && cat.templateSteps.isNotEmpty)) {
-        for (final s in _steps) {
-          s.dispose();
-        }
-        _steps.clear();
-        final nowStr = DateFormat("dd MMM yyyy, hh:mm a").format(DateTime.now());
-        for (final t in cat.templateSteps) {
-          _steps.add(
-            _StepDraft(
-              stage: t.stage.isNotEmpty ? t.stage : _defaultStage(),
-              titleText: t.title,
-              occurredAtText: nowStr,
-              actorText: _profile?.farmerName ?? "",
-              locationText: _location.text.trim(),
-              stepTempText: t.stepTemp,
-              washCyclesVal: t.washCycles,
-              descriptionText: t.description,
-            ),
-          );
-        }
-      }
     });
+  }
+
+  Future<void> _addAndOpenStep() async {
+    if (_isLocked) return;
+    final st = _StepDraft(
+      stage: _defaultStage(),
+      titleText: "Step ${_steps.length + 1}",
+      occurredAtText: DateFormat("dd MMM yyyy, hh:mm a").format(DateTime.now()),
+      actorText: _profile?.farmerName ?? "",
+      locationText: _location.text.trim(),
+    );
+    setState(() => _steps.add(st));
+    await _openStepVideoSheet(_steps.length - 1, st);
   }
 
   Future<void> _pickAndUploadCover() async {
@@ -693,38 +678,23 @@ class _AsliProductFormState extends State<AsliProductForm> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _configTile(
-                            icon: Icons.calendar_today_outlined,
-                            title: "Dates & Expiry",
-                            subtitle:
-                                "${_harvestDate.text.trim()} → ${_expiryDate.text.trim()}",
-                            onTap: _openDatesSheet,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _configTile(
-                            icon: Icons.verified_user_outlined,
-                            title: "Compliance",
-                            subtitle: _complianceConfirmed
-                                ? "Halal & Organic Ready"
-                                : "Tap to confirm",
-                            onTap: _openComplianceSheet,
-                          ),
-                        ),
-                      ],
+                    _fullConfigTile(
+                      icon: Icons.calendar_today_outlined,
+                      title: "Dates & Expiry",
+                      subtitle:
+                          "Harvest: ${_harvestDate.text.trim()} → Best Before: ${_expiryDate.text.trim()}",
+                      onTap: _openDatesSheet,
                     ),
                     const SizedBox(height: 18),
 
-                    // Compact Process Video Proof Header + Collapsible Small Step Cards
+                    // Compact Process Video Proof Header + Steps + Big '+' Add Card
                     Row(
                       children: [
                         Expanded(
                           child: Text(
-                            "Process Video Proof (${_steps.where((s) => s.hasUploaded).length}/${_steps.length} Ready)",
+                            _steps.isEmpty
+                                ? "Process Video Proof"
+                                : "Process Video Proof (${_steps.where((s) => s.hasUploaded).length}/${_steps.length} Ready)",
                             style: AppTheme.body(
                               size: 15,
                               weight: FontWeight.w700,
@@ -732,32 +702,99 @@ class _AsliProductFormState extends State<AsliProductForm> {
                             ),
                           ),
                         ),
-                        if (!_isLocked)
-                          TextButton.icon(
-                            onPressed: () {
-                              setState(() {
-                                _steps.add(
-                                  _StepDraft(
-                                    stage: _defaultStage(),
-                                    titleText: "Step ${_steps.length + 1}",
-                                    occurredAtText:
-                                        DateFormat("dd MMM yyyy, hh:mm a")
-                                            .format(DateTime.now()),
-                                    actorText: _profile?.farmerName ?? "",
-                                    locationText: _location.text.trim(),
-                                  ),
-                                );
-                              });
-                            },
-                            icon: const Icon(Icons.add, size: 18),
-                            label: const Text("Add Step"),
-                          ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     ...List.generate(
                       _steps.length,
                       (i) => _compactStepTile(i, _steps[i]),
+                    ),
+                    if (!_isLocked)
+                      Material(
+                        color: MyTheme.white,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: _addAndOpenStep,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 18, horizontal: 16),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: MyTheme.navy.withValues(alpha: 0.25),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFE1E2EC),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.add_rounded,
+                                    size: 30,
+                                    color: Color(0xFF0F264E),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  "Add Process Video Step",
+                                  style: AppTheme.body(
+                                    size: 14,
+                                    weight: FontWeight.w700,
+                                    color: MyTheme.navy,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 14),
+                    Material(
+                      color: MyTheme.white,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color:
+                                const Color(0xFFC5C6D0).withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: CheckboxListTile(
+                          value: _complianceConfirmed,
+                          activeColor: MyTheme.navy,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            "I confirm organic & halal compliance",
+                            style: AppTheme.body(
+                              size: 13.5,
+                              weight: FontWeight.w700,
+                              color: MyTheme.ink,
+                            ),
+                          ),
+                          subtitle: Text(
+                            "Under Oman Food Safety Code & Asli 100% quality standards.",
+                            style: AppTheme.body(
+                              size: 12,
+                              color: const Color(0xFF44474E),
+                            ),
+                          ),
+                          onChanged: _isLocked
+                              ? null
+                              : (v) => setState(
+                                  () => _complianceConfirmed = v ?? false),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -934,6 +971,77 @@ class _AsliProductFormState extends State<AsliProductForm> {
       ),
     );
   }
+
+  /// Exact full-width compact tile row matching `HmProfileScreen`.
+  Widget _fullConfigTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) =>
+      Material(
+        color: MyTheme.white,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: const Color(0xFFC5C6D0).withValues(alpha: 0.45),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE1E2EC),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, size: 19, color: const Color(0xFF0F264E)),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.body(
+                          size: 14,
+                          weight: FontWeight.w700,
+                          color: MyTheme.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.body(
+                          size: 12,
+                          color: const Color(0xFF44474E),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: Color(0xFF75777F),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   /// Exact 2-column compact tile design from `HmProfileScreen._configTile`.
   Widget _configTile({
@@ -1412,30 +1520,6 @@ class _AsliProductFormState extends State<AsliProductForm> {
         ),
       );
 
-  Future<void> _openComplianceSheet() => _openEditorSheet(
-        title: "Compliance & Quality",
-        validate: () => _complianceConfirmed
-            ? null
-            : "Please confirm organic & halal compliance.",
-        content: (setM) => CheckboxListTile(
-          value: _complianceConfirmed,
-          activeColor: MyTheme.navy,
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            "I confirm organic & halal compliance",
-            style: AppTheme.body(
-                size: 14, weight: FontWeight.w700, color: MyTheme.ink),
-          ),
-          subtitle: Text(
-            "Under Oman Food Safety Code & Asli 100% quality standards.",
-            style: AppTheme.body(size: 12.5, color: MyTheme.dark_grey),
-          ),
-          onChanged: _isLocked
-              ? null
-              : (v) => setM(() => _complianceConfirmed = v ?? false),
-        ),
-      );
-
   Future<void> _openStepVideoSheet(int idx, _StepDraft st) {
     final stages = _config?.processStages ?? const <AsliProcessStage>[];
     return _openEditorSheet(
@@ -1603,7 +1687,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
               maxLines: 2,
               decoration: asliInput("Notes / Description"),
             ),
-            if (!_isLocked && _steps.length > 1) ...[
+            if (!_isLocked) ...[
               const SizedBox(height: 10),
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: MyTheme.red),
