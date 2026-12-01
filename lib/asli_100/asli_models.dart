@@ -692,36 +692,45 @@ class AsliOrder {
     this.createdAt,
   });
 
-  factory AsliOrder.fromJson(Map<String, dynamic> j) => AsliOrder(
-        orderId: asliInt(j["order_id"] ?? j["id"]) ?? 0,
-        orderCode: asliStr(j["order_code"] ?? j["code"]) ?? "",
-        passportTag: asliStr(j["passport_tag"] ?? j["passport_id"]) ?? "",
-        productTitle: asliStr(j["product_title"] ?? j["product_name"]) ?? "",
-        quantity: asliDouble(j["quantity"]) ?? 1,
-        unit: asliStr(j["unit"]) ?? "/kg",
-        itemTotalOmr: asliDouble(j["item_total_omr"]) ?? 0,
-        deliveryFeeOmr: asliDouble(j["delivery_fee_omr"]) ?? 0,
-        totalEscrowOmr: asliDouble(j["total_escrow_omr"]) ?? 0,
-        omanPostTrackingId: asliStr(j["oman_post_tracking_id"]),
-        status: (asliStr(j["status"]) ?? "escrow_held").toLowerCase(),
-        statusLabel: asliStr(j["status_label"] ?? j["status"]) ?? "Escrow Held",
-        escrowStatus: asliStr(j["escrow_status"]) ?? "held",
-        progressPercent: asliInt(j["progress_percent"]) ?? 0,
-        canSellerCancel: asliBool(j["can_seller_cancel"]),
-        recipientName: asliStr(j["recipient_name"]) ?? "",
-        recipientPhone: asliStr(j["recipient_phone"]) ?? "",
-        shippingAddressText: asliStr(j["shipping_address_text"]) ?? "",
-        specialDeliveryNotes: asliStr(j["special_delivery_notes"]) ?? "",
-        nextAction: j["next_action"] is Map
-            ? AsliOrderNextAction.fromJson(asliMap(j["next_action"]))
-            : null,
-        timeline: asliList(j["timeline"])
-            .map((e) => AsliOrderTimelineStep.fromJson(asliMap(e)))
-            .toList(),
-        latestDispute: j["latest_dispute"] is Map
-            ? AsliOrderDispute.fromJson(asliMap(j["latest_dispute"]))
-            : null,
-        createdAt: asliDate(j["created_at"]),
-      );
+  factory AsliOrder.fromJson(Map<String, dynamic> j) {
+    final rec = asliMap(j["recipient"]);
+    return AsliOrder(
+      orderId: asliInt(j["order_id"] ?? j["id"]) ?? 0,
+      orderCode: asliStr(j["order_code"] ?? j["code"]) ?? "",
+      passportTag: asliStr(j["passport_tag"] ?? j["passport_id"]) ?? "",
+      productTitle: asliStr(j["product_title"] ?? j["product_name"]) ?? "",
+      quantity: asliDouble(j["quantity"]) ?? 1,
+      unit: asliStr(j["unit"]) ?? "/kg",
+      itemTotalOmr: asliDouble(j["item_total_omr"]) ?? 0,
+      deliveryFeeOmr: asliDouble(j["delivery_fee_omr"]) ?? 0,
+      totalEscrowOmr: asliDouble(j["total_escrow_omr"]) ?? 0,
+      omanPostTrackingId: asliStr(j["oman_post_tracking_id"]),
+      status: (asliStr(j["status"]) ?? "escrow_held").toLowerCase(),
+      statusLabel: asliStr(j["status_label"] ?? j["status"]) ?? "Escrow Held",
+      escrowStatus: asliStr(j["escrow_status"]) ?? "held",
+      progressPercent: asliInt(j["progress_percent"]) ?? 0,
+      canSellerCancel: asliBool(j["can_seller_cancel"]),
+      recipientName: asliStr(j["recipient_name"] ?? rec["name"]) ?? "",
+      recipientPhone: asliStr(j["recipient_phone"] ?? rec["phone"]) ?? "",
+      shippingAddressText: asliStr(
+            j["delivery_address"] ??
+                j["shipping_address_text"] ??
+                rec["address"],
+          ) ??
+          "",
+      specialDeliveryNotes:
+          asliStr(j["special_delivery_notes"] ?? rec["notes"]) ?? "",
+      nextAction: j["next_action"] is Map
+          ? AsliOrderNextAction.fromJson(asliMap(j["next_action"]))
+          : null,
+      timeline: asliList(j["timeline"])
+          .map((e) => AsliOrderTimelineStep.fromJson(asliMap(e)))
+          .toList(),
+      latestDispute: j["latest_dispute"] is Map
+          ? AsliOrderDispute.fromJson(asliMap(j["latest_dispute"]))
+          : null,
+      createdAt: asliDate(j["order_date"] ?? j["created_at"]),
+    );
+  }
 }
 

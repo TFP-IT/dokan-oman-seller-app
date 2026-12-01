@@ -164,8 +164,10 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
             note: noteCtrl.text.trim(),
           )
         : null;
-    trackingCtrl.dispose();
-    noteCtrl.dispose();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      trackingCtrl.dispose();
+      noteCtrl.dispose();
+    });
     return res;
   }
 
@@ -214,7 +216,7 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
       ),
     );
     final reason = ok == true ? ctrl.text.trim() : null;
-    ctrl.dispose();
+    Future.delayed(const Duration(milliseconds: 300), ctrl.dispose);
     return reason;
   }
 
