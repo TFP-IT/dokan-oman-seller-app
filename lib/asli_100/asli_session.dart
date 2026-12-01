@@ -9,24 +9,32 @@ import 'package:active_ecommerce_seller_app/screens/login.dart';
 import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
 import 'package:flutter/material.dart';
 
-/// Application gate, ServiceChooser status and sign-out for Asli 100% Seller.
+/// Admin-managed gate, ServiceChooser status and sign-out for Asli 100% Seller.
 class AsliSession {
-  /// Opens Producer Application/Status gate until approved, else opens [AsliMain].
+  /// Checks approval/activation status (admin panel manages registration, mirrors `HmSession`).
   static Future<Widget> startScreen() async {
+    final repo = AsliRepository();
     try {
-      final app = await AsliRepository().application(signOutOnAuthError: false);
-      if (!app.isApproved) {
+      final app = await repo.application(signOutOnAuthError: false);
+      if (app.isApproved) return const AsliMain();
+      if (app.isPending || app.isRejected) {
         return AsliApplicationScreen(initial: app);
       }
-      return const AsliMain();
+      // If `not_applied`, check if admin activated the farm directly via profile endpoint.
+      try {
+        await repo.profile(signOutOnAuthError: false);
+        return const AsliMain();
+      } catch (_) {
+        return AsliApplicationScreen(initial: app);
+      }
     } on AsliApiException catch (e) {
       if (e.status == 403 || e.status == 404) {
         return const AsliApplicationScreen();
       }
     } catch (e) {
-      debugPrint("asli-100 application check: $e");
+      debugPrint("asli-100 status check: $e");
     }
-    return const AsliApplicationScreen();
+    return const AsliMain();
   }
 
   /// Silent status summary shown under the Asli 100% card in [ServiceChooser].
@@ -34,12 +42,6 @@ class AsliSession {
     try {
       final repo = AsliRepository();
       final app = await repo.application(signOutOnAuthError: false);
-      if (app.isNotApplied) {
-        return const ServiceStatus(
-          "Apply as a verified organic producer",
-          MyTheme.royal,
-        );
-      }
       if (app.isPending) {
         return const ServiceStatus(
           "Application under review",
@@ -48,6 +50,14 @@ class AsliSession {
       }
       if (app.isRejected) {
         return const ServiceStatus("Application needs changes", MyTheme.red);
+      }
+      if (app.isNotApplied) {
+        // Check silently if directly activated in Admin Panel
+        try {
+          await repo.profile(signOutOnAuthError: false);
+        } catch (_) {
+          return null;
+        }
       }
       final res = await repo.orders(
         status: "all",
@@ -81,4 +91,3 @@ class AsliSession {
     );
   }
 }
-
