@@ -1,20 +1,23 @@
 import 'dart:io';
 
-import 'package:active_ecommerce_seller_app/app_theme.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_api.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_models.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_repository.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_session.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_ui.dart';
-import 'package:active_ecommerce_seller_app/my_theme.dart';
 import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
 import 'package:flutter/material.dart';
 
 /// Verified Organic Producer Farm Profile (`HmProfileScreen` & `ChKitchenProfile` pattern).
 class AsliProfileScreen extends StatefulWidget {
   final bool showBack;
+  final bool showBottomNav;
 
-  const AsliProfileScreen({super.key, this.showBack = true});
+  const AsliProfileScreen({
+    super.key,
+    this.showBack = true,
+    this.showBottomNav = true,
+  });
 
   @override
   State<AsliProfileScreen> createState() => _AsliProfileScreenState();
@@ -118,7 +121,7 @@ class _AsliProfileScreenState extends State<AsliProfileScreen> {
   Widget build(BuildContext context) {
     final p = _profile;
     return Scaffold(
-      backgroundColor: MyTheme.paper,
+      backgroundColor: AsliStitch.surfaceContainer,
       appBar: asliAppBar(
         context,
         "Farm Profile",
@@ -126,11 +129,13 @@ class _AsliProfileScreenState extends State<AsliProfileScreen> {
         actions: [
           IconButton(
             tooltip: "Switch dashboard",
-            icon: const Icon(Icons.apps_rounded, color: MyTheme.navy),
+            icon: const Icon(Icons.apps_rounded, color: AsliStitch.primary),
             onPressed: () => ServiceChooser.open(context),
           ),
         ],
       ),
+      bottomNavigationBar:
+          widget.showBottomNav ? const AsliBottomNav(currentIndex: 3) : null,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null && p == null
@@ -151,10 +156,10 @@ class _AsliProfileScreenState extends State<AsliProfileScreen> {
                                     width: 68,
                                     height: 68,
                                     decoration: BoxDecoration(
-                                      color: MyTheme.blue_tint,
+                                      color: AsliStitch.accent,
                                       shape: BoxShape.circle,
                                       border:
-                                          Border.all(color: MyTheme.hairline),
+                                          Border.all(color: AsliStitch.border),
                                     ),
                                     clipBehavior: Clip.antiAlias,
                                     child: _avatarPath != null
@@ -166,7 +171,7 @@ class _AsliProfileScreenState extends State<AsliProfileScreen> {
                                                 fit: BoxFit.cover)
                                             : const Icon(
                                                 Icons.storefront_rounded,
-                                                color: MyTheme.navy,
+                                                color: AsliStitch.primary,
                                                 size: 30,
                                               ),
                                   ),
@@ -176,7 +181,7 @@ class _AsliProfileScreenState extends State<AsliProfileScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.all(4),
                                       decoration: const BoxDecoration(
-                                        color: MyTheme.navy,
+                                        color: AsliStitch.primary,
                                         shape: BoxShape.circle,
                                       ),
                                       child: const Icon(
@@ -198,17 +203,13 @@ class _AsliProfileScreenState extends State<AsliProfileScreen> {
                                     p?.name.isNotEmpty == true
                                         ? p!.name
                                         : "Asli 100% Farm",
-                                    style: AppTheme.body(
-                                      size: 16.5,
-                                      weight: FontWeight.w700,
-                                      color: MyTheme.ink,
-                                    ),
+                                    style: AsliTextStyles.modalTitle(),
                                   ),
                                   const SizedBox(height: 4),
                                   const AsliPill(
                                     "Verified Producer",
                                     bg: Color(0xFFE2F3EC),
-                                    fg: MyTheme.green,
+                                    fg: AsliStitch.success,
                                   ),
                                 ],
                               ),
@@ -291,19 +292,31 @@ class _AsliProfileScreenState extends State<AsliProfileScreen> {
                           children: [
                             ListTile(
                               leading: const Icon(Icons.apps_rounded,
-                                  color: MyTheme.navy),
-                              title: const Text("Switch Service Dashboard"),
+                                  color: AsliStitch.primary),
+                              title: Text(
+                                "Switch Service Dashboard",
+                                style: AsliTextStyles.body(
+                                  size: AsliFontSize.bodyStrong,
+                                  weight: AsliFontWeight.bold,
+                                  color: AsliStitch.primary,
+                                ),
+                              ),
                               trailing:
                                   const Icon(Icons.chevron_right_rounded),
                               onTap: () => ServiceChooser.open(context),
                             ),
-                            const Divider(height: 1),
+                            const Divider(
+                                height: 1, color: AsliStitch.borderSubtle),
                             ListTile(
                               leading: const Icon(Icons.logout_rounded,
-                                  color: MyTheme.red),
-                              title: const Text(
+                                  color: AsliStitch.error),
+                              title: Text(
                                 "Sign out",
-                                style: TextStyle(color: MyTheme.red),
+                                style: AsliTextStyles.body(
+                                  size: AsliFontSize.bodyStrong,
+                                  weight: AsliFontWeight.bold,
+                                  color: AsliStitch.error,
+                                ),
                               ),
                               onTap: () => AsliSession.signOut(context),
                             ),

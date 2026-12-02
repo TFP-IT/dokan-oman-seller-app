@@ -1,14 +1,12 @@
-import 'package:active_ecommerce_seller_app/app_theme.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_api.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_models.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_repository.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_ui.dart';
 import 'package:active_ecommerce_seller_app/asli_100/screens/asli_orders.dart';
-import 'package:active_ecommerce_seller_app/my_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Order detail with 6-stage cold-chain timeline & 1-tap `next_action` (`HmBookingDetail` pattern).
+/// Order detail redesigned to match Stitch `order_details_modern` + persistent bottom nav.
 class AsliOrderDetail extends StatefulWidget {
   final int orderId;
   final AsliOrder? initial;
@@ -146,6 +144,7 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
             child: const Text("Cancel"),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AsliStitch.primary),
             onPressed: () {
               if (requireTracking && trackingCtrl.text.trim().isEmpty) {
                 asliToast("Tracking ID is required.");
@@ -182,7 +181,7 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
           children: [
             Text(
               "Full escrow amount will be refunded back to the buyer's Dokan Wallet immediately.",
-              style: AppTheme.body(size: 13, color: MyTheme.dark_grey),
+              style: AsliTextStyles.subtitle(weight: AsliFontWeight.medium),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -202,7 +201,7 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
             child: const Text("Keep Order"),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: MyTheme.red),
+            style: FilledButton.styleFrom(backgroundColor: AsliStitch.error),
             onPressed: () {
               if (ctrl.text.trim().isEmpty) {
                 asliToast("Please provide a reason.");
@@ -223,18 +222,42 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
   @override
   Widget build(BuildContext context) {
     final o = _order;
+    final hasCta = o != null && (o.nextAction != null || o.canSellerCancel);
     return Scaffold(
-      backgroundColor: MyTheme.paper,
+      backgroundColor: AsliStitch.surfaceContainer,
       appBar: asliAppBar(
         context,
         o?.orderCode.isNotEmpty == true ? o!.orderCode : "Order Detail",
+        subtitle: "Order & Cold-Chain Tracking",
+        actions: [
+          if (o != null)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 14),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: o.status == "escrow_released"
+                        ? AsliStitch.success.withValues(alpha: 0.15)
+                        : AsliStitch.accent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    o.statusLabel,
+                    style: AsliTextStyles.badge(),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       body: o == null
           ? (_error != null
               ? AsliErrorView(message: asliErrorText(_error!), onRetry: _load)
               : const Center(child: CircularProgressIndicator()))
           : RefreshIndicator(
-              color: MyTheme.navy,
+              color: AsliStitch.primary,
               onRefresh: _load,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -247,49 +270,54 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
                     _disputeCard(o.latestDispute!),
                   ],
                   if (o.timeline.isNotEmpty) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     _timelineCard(o),
                   ],
                 ],
               ),
             ),
-      bottomNavigationBar: o == null ||
-              (o.nextAction == null && !o.canSellerCancel)
-          ? null
-          : SafeArea(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: MyTheme.hairline)),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (o.nextAction != null)
-                      AsliButton(
-                        label: o.nextAction!.label,
-                        busy: _busy,
-                        onPressed: () => _onNextAction(o.nextAction!),
-                      ),
-                    if (o.canSellerCancel) ...[
-                      if (o.nextAction != null) const SizedBox(height: 8),
-                      AsliButton(
-                        label: "Cancel Pre-Dispatch & Refund Buyer",
-                        outlined: true,
-                        color: MyTheme.red,
-                        busy: _busy,
-                        onPressed: _onCancelOrder,
-                      ),
-                    ],
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (hasCta)
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              decoration: const BoxDecoration(
+                color: AsliStitch.surface,
+                border:
+                    Border(top: BorderSide(color: AsliStitch.borderSubtle)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (o.nextAction != null)
+                    AsliButton(
+                      icon: Icons.local_shipping_outlined,
+                      label: o.nextAction!.label,
+                      busy: _busy,
+                      onPressed: () => _onNextAction(o.nextAction!),
+                    ),
+                  if (o.canSellerCancel) ...[
+                    if (o.nextAction != null) const SizedBox(height: 8),
+                    AsliButton(
+                      label: "Cancel Pre-Dispatch & Refund Buyer",
+                      outlined: true,
+                      color: AsliStitch.error,
+                      busy: _busy,
+                      onPressed: _onCancelOrder,
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
+          const AsliBottomNav(currentIndex: 2),
+        ],
+      ),
     );
   }
 
   Widget _summaryCard(AsliOrder o) => AsliCard(
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -298,76 +326,97 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
                 Expanded(
                   child: Text(
                     o.productTitle,
-                    style: AppTheme.body(
-                      size: 17,
-                      weight: FontWeight.w700,
-                      color: MyTheme.ink,
+                    style: AsliTextStyles.appBarTitle(compact: false),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AsliStitch.surfaceContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    "Escrow: ${o.escrowStatus.toUpperCase()}",
+                    style: AsliTextStyles.micro(
+                      color: AsliStitch.primary,
                     ),
                   ),
                 ),
-                AsliPill.status(o.status, o.statusLabel),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 5),
             Text(
-              "Qty: ${o.quantity % 1 == 0 ? o.quantity.toInt() : o.quantity} ${o.unit} · Escrow: ${o.escrowStatus.toUpperCase()}",
-              style: AppTheme.body(size: 13.5, color: MyTheme.dark_grey),
+              "Qty: ${asliFmtQty(o.quantity)} ${o.unit}",
+              style: AsliTextStyles.body(
+                size: AsliFontSize.bodyStrong,
+                color: AsliStitch.textSecondary,
+              ),
             ),
             if (o.passportTag.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 11),
               InkWell(
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: o.passportTag));
                   asliToast("Passport ID copied.");
                 },
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.qr_code_2_rounded,
-                        size: 16, color: MyTheme.royal),
-                    const SizedBox(width: 6),
-                    Text(
-                      "Passport: ${o.passportTag}",
-                      style: AppTheme.body(
-                        size: 13,
-                        weight: FontWeight.w600,
-                        color: MyTheme.royal,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: AsliStitch.surfaceDim,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AsliStitch.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.qr_code_2_rounded,
+                          size: 17, color: AsliStitch.primary),
+                      const SizedBox(width: 6),
+                      Text(
+                        "Passport: ${o.passportTag}",
+                        style: AsliTextStyles.subtitle(
+                          weight: AsliFontWeight.bold,
+                          color: AsliStitch.primary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.copy_rounded,
-                        size: 13, color: MyTheme.royal),
-                  ],
+                      const SizedBox(width: 6),
+                      const Icon(Icons.content_copy_rounded,
+                          size: 15, color: AsliStitch.textSecondary),
+                    ],
+                  ),
                 ),
               ),
             ],
-            const Divider(height: 22),
-            _kv("Items Subtotal", asliMoney(o.itemTotalOmr)),
-            const SizedBox(height: 4),
-            _kv("Oman Post Cold-Chain Fee", asliMoney(o.deliveryFeeOmr)),
-            const SizedBox(height: 6),
-            _kv("Total Escrow", asliMoney(o.totalEscrowOmr), bold: true),
+            const Divider(height: 24, color: AsliStitch.borderSubtle),
+            _kv("Items Subtotal", "${o.itemTotalOmr.toStringAsFixed(3)} OMR"),
+            const SizedBox(height: 7),
+            _kv("Oman Post Cold-Chain Fee",
+                "${o.deliveryFeeOmr.toStringAsFixed(3)} OMR"),
+            const Divider(height: 18, color: AsliStitch.borderSubtle),
+            _kv("Total Escrow", "${o.totalEscrowOmr.toStringAsFixed(3)} OMR",
+                bold: true),
           ],
         ),
       );
 
   Widget _recipientCard(AsliOrder o) => AsliCard(
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               "Cold-Chain Delivery & Recipient",
-              style: AppTheme.body(
-                size: 15,
-                weight: FontWeight.w700,
-                color: MyTheme.navy,
-              ),
+              style: AsliTextStyles.sectionTitle(),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             if (o.recipientName.isNotEmpty)
               _infoRow(Icons.person_outline, o.recipientName),
             if (o.recipientPhone.isNotEmpty)
-              _infoRow(Icons.phone_outlined, o.recipientPhone),
+              _infoRow(Icons.call_outlined, o.recipientPhone),
             if (o.shippingAddressText.isNotEmpty)
               _infoRow(Icons.location_on_outlined, o.shippingAddressText),
             if (o.omanPostTrackingId != null &&
@@ -381,34 +430,38 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
       );
 
   Widget _disputeCard(AsliOrderDispute d) => AsliCard(
+        padding: const EdgeInsets.all(16),
+        borderColor: AsliStitch.error.withValues(alpha: 0.35),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.warning_amber_rounded, color: MyTheme.red),
+                const Icon(Icons.warning_amber_rounded,
+                    color: AsliStitch.error),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     "Escrow Dispute Open (${d.reason.replaceAll('_', ' ')})",
-                    style: AppTheme.body(
-                      size: 14.5,
-                      weight: FontWeight.w700,
-                      color: MyTheme.red,
-                    ),
+                    style: AsliTextStyles.cardTitleCompact(
+                        color: AsliStitch.error),
                   ),
                 ),
               ],
             ),
             if (d.description.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text(d.description, style: AppTheme.body(size: 13.5)),
+              Text(
+                d.description,
+                style: AsliTextStyles.body(weight: AsliFontWeight.medium),
+              ),
             ],
           ],
         ),
       );
 
   Widget _timelineCard(AsliOrder o) => AsliCard(
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -417,49 +470,70 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
                 Expanded(
                   child: Text(
                     "6-Stage Cold-Chain Timeline",
-                    style: AppTheme.body(
-                      size: 15,
-                      weight: FontWeight.w700,
-                      color: MyTheme.navy,
-                    ),
+                    style: AsliTextStyles.sectionTitle(),
                   ),
                 ),
-                AsliPill("${o.progressPercent}%"),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AsliStitch.accent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    "${o.progressPercent}%",
+                    style: AsliTextStyles.badge(),
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: (o.progressPercent.clamp(0, 100)) / 100.0,
+                minHeight: 8,
+                backgroundColor: AsliStitch.surfaceContainer,
+                color: AsliStitch.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
             ...o.timeline.map((step) {
               final done = step.isCompleted;
               final curr = step.isCurrent;
               return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      width: 24,
-                      height: 24,
+                      width: 30,
+                      height: 30,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: done
-                            ? MyTheme.green
-                            : (curr ? MyTheme.navy : MyTheme.paper),
+                            ? AsliStitch.success
+                            : (curr
+                                ? AsliStitch.primary
+                                : AsliStitch.surfaceContainer),
                         border: Border.all(
                           color: done
-                              ? MyTheme.green
-                              : (curr ? MyTheme.navy : MyTheme.hairline),
+                              ? AsliStitch.success
+                              : (curr
+                                  ? AsliStitch.primary
+                                  : AsliStitch.border),
                         ),
                       ),
                       child: done
                           ? const Icon(Icons.check,
-                              size: 14, color: Colors.white)
+                              size: 16, color: Colors.white)
                           : Text(
                               "${step.step}",
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: curr ? Colors.white : MyTheme.medium_grey,
+                              style: AsliTextStyles.badge(
+                                color: curr
+                                    ? Colors.white
+                                    : AsliStitch.textSecondary,
                               ),
                             ),
                     ),
@@ -470,22 +544,24 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
                         children: [
                           Text(
                             step.title,
-                            style: AppTheme.body(
-                              size: 13.5,
+                            style: AsliTextStyles.body(
+                              size: AsliFontSize.bodyStrong,
                               weight: (done || curr)
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
+                                  ? AsliFontWeight.bold
+                                  : AsliFontWeight.semiBold,
                               color: (done || curr)
-                                  ? MyTheme.ink
-                                  : MyTheme.medium_grey,
+                                  ? AsliStitch.primary
+                                  : AsliStitch.textSecondary,
                             ),
                           ),
                           if (step.completedAt != null &&
                               step.completedAt!.isNotEmpty)
                             Text(
                               step.completedAt!,
-                              style: AppTheme.body(
-                                  size: 11.5, color: MyTheme.medium_grey),
+                              style: AsliTextStyles.badge(
+                                weight: AsliFontWeight.medium,
+                                color: AsliStitch.textSecondary,
+                              ),
                             ),
                         ],
                       ),
@@ -499,40 +575,48 @@ class _AsliOrderDetailState extends State<AsliOrderDetail> {
       );
 
   Widget _kv(String k, String v, {bool bold = false}) => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Expanded(
-            child: Text(
-              k,
-              style: AppTheme.body(
-                size: bold ? 14.5 : 13.5,
-                weight: bold ? FontWeight.w700 : FontWeight.w400,
-                color: bold ? MyTheme.ink : MyTheme.dark_grey,
-              ),
+          Text(
+            k,
+            style: AsliTextStyles.body(
+              size: bold ? AsliFontSize.cardTitle : AsliFontSize.body,
+              weight: bold ? AsliFontWeight.extraBold : AsliFontWeight.medium,
+              color: bold ? AsliStitch.primary : AsliStitch.textSecondary,
             ),
           ),
           Text(
             v,
-            style: AppTheme.body(
-              size: bold ? 15.5 : 13.5,
-              weight: bold ? FontWeight.w700 : FontWeight.w600,
-              color: bold ? MyTheme.navy : MyTheme.ink,
+            style: AsliTextStyles.cardTitle(
+              size: bold ? AsliFontSize.sectionTitle : AsliFontSize.bodyStrong,
+              weight: bold ? AsliFontWeight.extraBold : AsliFontWeight.bold,
+              color: bold ? AsliStitch.primary : AsliStitch.textPrimary,
             ),
           ),
         ],
       );
 
   Widget _infoRow(IconData icon, String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(bottom: 10),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 17, color: MyTheme.navy),
-            const SizedBox(width: 8),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: AsliStitch.surfaceContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, size: 19, color: AsliStitch.primary),
+            ),
+            const SizedBox(width: 10),
             Expanded(
-              child: Text(text, style: AppTheme.body(size: 13.5)),
+              child: Text(
+                text,
+                style: AsliTextStyles.body(),
+              ),
             ),
           ],
         ),
       );
 }
-

@@ -1,13 +1,11 @@
-import 'package:active_ecommerce_seller_app/app_theme.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_models.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_repository.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_ui.dart';
 import 'package:active_ecommerce_seller_app/asli_100/screens/asli_order_detail.dart';
-import 'package:active_ecommerce_seller_app/my_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-/// Wallet-style Asli 100% earnings screen matching `HmEarningsScreen`.
+/// Wallet-style Asli 100% earnings screen matching `HmEarningsScreen` + Stitch design & bottom nav.
 class AsliEarningsScreen extends StatefulWidget {
   const AsliEarningsScreen({super.key});
 
@@ -81,14 +79,14 @@ class _AsliEarningsScreenState extends State<AsliEarningsScreen> {
     final balanceDue = _kpis.earnedOmr > 0 ? _kpis.earnedOmr : releasedSum;
 
     return Scaffold(
-      backgroundColor: MyTheme.paper,
+      backgroundColor: AsliStitch.surfaceContainer,
       appBar: asliAppBar(context, "Earnings"),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? AsliErrorView(message: asliErrorText(_error!), onRetry: _load)
               : RefreshIndicator(
-                  color: MyTheme.navy,
+                  color: AsliStitch.primary,
                   onRefresh: _load,
                   child: ListView(
                     padding: const EdgeInsets.all(16),
@@ -96,36 +94,38 @@ class _AsliEarningsScreenState extends State<AsliEarningsScreen> {
                       Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: MyTheme.navy,
-                          borderRadius:
-                              BorderRadius.circular(MyTheme.radius_card),
+                          color: AsliStitch.primary,
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               "Balance due to you",
-                              style: AppTheme.body(
-                                size: 13,
-                                color: Colors.white.withValues(alpha: 0.75),
+                              style: AsliTextStyles.body(
+                                weight: AsliFontWeight.semiBold,
+                                color: AsliStitch.accent,
                               ),
                             ),
                             const SizedBox(height: 8),
                             Text(
                               _money(balanceDue),
-                              style: AppTheme.figure(34, color: Colors.white),
+                              style: AsliTextStyles.heroFigure(),
                             ),
                             const SizedBox(height: 10),
                             Text(
                               "Held in Dokan Escrow: ${_money(pendingItemsSum)}",
-                              style: AppTheme.body(size: 13, color: Colors.white),
+                              style: AsliTextStyles.body(
+                                weight: AsliFontWeight.semiBold,
+                                color: Colors.white,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               "Payouts are made by the admin office after buyer receipt confirmation.",
-                              style: AppTheme.body(
-                                size: 12,
-                                color: Colors.white.withValues(alpha: 0.65),
+                              style: AsliTextStyles.badge(
+                                weight: AsliFontWeight.medium,
+                                color: AsliStitch.accent.withValues(alpha: 0.85),
                               ),
                             ),
                           ],
@@ -138,7 +138,7 @@ class _AsliEarningsScreenState extends State<AsliEarningsScreen> {
                             child: _box(
                               "Pending",
                               "${pending.length} order${pending.length == 1 ? '' : 's'}",
-                              "Customers paid ${_money(pendingSum)}. Released after buyer sign-off.",
+                              "Customers paid ${_money(pendingSum)}. Released after customer sign-off.",
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -199,6 +199,7 @@ class _AsliEarningsScreenState extends State<AsliEarningsScreen> {
                     ],
                   ),
                 ),
+      bottomNavigationBar: const AsliBottomNav(currentIndex: 0),
     );
   }
 
@@ -207,32 +208,30 @@ class _AsliEarningsScreenState extends State<AsliEarningsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label,
-                style: AppTheme.body(size: 12, color: MyTheme.medium_grey)),
+                style: AsliTextStyles.badge(
+                    weight: AsliFontWeight.semiBold,
+                    color: AsliStitch.textSecondary)),
             const SizedBox(height: 6),
-            FittedBox(child: Text(value, style: AppTheme.display(size: 18))),
+            FittedBox(
+              child: Text(
+                value,
+                style: AsliTextStyles.cardTitle(size: AsliFontSize.modalTitle),
+              ),
+            ),
             const SizedBox(height: 4),
-            Text(sub,
-                style: AppTheme.body(size: 11, color: MyTheme.medium_grey)),
+            Text(sub, style: AsliTextStyles.micro(weight: AsliFontWeight.medium)),
           ],
         ),
       );
 
   Widget _title(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          t,
-          style: AppTheme.body(
-            size: 15,
-            weight: FontWeight.w600,
-            color: MyTheme.ink,
-          ),
-        ),
+        child: Text(t, style: AsliTextStyles.sectionTitle()),
       );
 
   Widget _none(String t) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Text(t,
-            style: AppTheme.body(size: 13, color: MyTheme.medium_grey)),
+        child: Text(t, style: AsliTextStyles.subtitle()),
       );
 
   Widget _row(
@@ -247,7 +246,7 @@ class _AsliEarningsScreenState extends State<AsliEarningsScreen> {
         padding: const EdgeInsets.only(bottom: 8),
         child: AsliCard(
           onTap: onTap,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(
             children: [
               Expanded(
@@ -258,19 +257,16 @@ class _AsliEarningsScreenState extends State<AsliEarningsScreen> {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.body(
-                        size: 14,
-                        weight: FontWeight.w600,
-                        color: MyTheme.ink,
-                      ),
+                      style: AsliTextStyles.cardTitleCompact(),
                     ),
                     if (sub.isNotEmpty)
                       Text(
                         sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.body(
-                            size: 12, color: MyTheme.medium_grey),
+                        style: AsliTextStyles.badge(
+                            weight: AsliFontWeight.medium,
+                            color: AsliStitch.textSecondary),
                       ),
                   ],
                 ),
@@ -281,17 +277,19 @@ class _AsliEarningsScreenState extends State<AsliEarningsScreen> {
                 children: [
                   Text(
                     amount,
-                    style: AppTheme.body(
-                      size: 14,
-                      weight: FontWeight.w700,
-                      color: isPositive ? MyTheme.green : MyTheme.navy,
+                    style: AsliTextStyles.cardTitleCompact(
+                      color: isPositive
+                          ? AsliStitch.success
+                          : AsliStitch.primary,
                     ),
                   ),
                   if (amountSub != null)
                     Text(
                       amountSub,
-                      style: AppTheme.body(
-                          size: 11, color: MyTheme.medium_grey),
+                      style: AsliTextStyles.micro(
+                        weight: AsliFontWeight.medium,
+                        color: AsliStitch.textSecondary,
+                      ),
                     ),
                 ],
               ),
@@ -300,4 +298,3 @@ class _AsliEarningsScreenState extends State<AsliEarningsScreen> {
         ),
       );
 }
-
