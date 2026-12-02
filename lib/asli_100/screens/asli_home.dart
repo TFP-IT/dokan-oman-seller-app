@@ -169,10 +169,9 @@ class _AsliHomeState extends State<AsliHome> {
                 overflow: TextOverflow.ellipsis,
                 style: AsliTextStyles.cardTitle(
                   size: AsliFontSize.statValue,
-                  color:
-                      value == null
-                          ? AsliStitch.accent.withValues(alpha: 0.45)
-                          : AsliStitch.onPrimary,
+                  color: value == null
+                      ? AsliStitch.accent.withValues(alpha: 0.45)
+                      : AsliStitch.onPrimary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -409,7 +408,10 @@ class _AsliHomeState extends State<AsliHome> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("Submit New Product", style: AsliTextStyles.sectionTitle()),
+              Text(
+                "Submit New Product",
+                style: AsliTextStyles.sectionTitle(),
+              ),
               Text(
                 "Add harvest & upload video proof",
                 style: AsliTextStyles.subtitle(),
@@ -526,7 +528,10 @@ class _AsliHomeState extends State<AsliHome> {
                             : AsliStitch.accent,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(o.statusLabel, style: AsliTextStyles.badge()),
+                  child: Text(
+                    o.statusLabel,
+                    style: AsliTextStyles.badge(),
+                  ),
                 ),
               ],
             ),
@@ -630,7 +635,10 @@ class _AsliHomeState extends State<AsliHome> {
               color: AsliStitch.success.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(999),
             ),
-            child: Text(p.status, style: AsliTextStyles.badge()),
+            child: Text(
+              p.status,
+              style: AsliTextStyles.badge(),
+            ),
           ),
           const SizedBox(width: 6),
           InkWell(
@@ -658,7 +666,12 @@ class _AsliHomeState extends State<AsliHome> {
   Widget _sectionTitle(String text, {String? action, VoidCallback? onAction}) =>
       Row(
         children: [
-          Expanded(child: Text(text, style: AsliTextStyles.sectionTitle())),
+          Expanded(
+            child: Text(
+              text,
+              style: AsliTextStyles.sectionTitle(),
+            ),
+          ),
           if (action != null && onAction != null)
             TextButton(
               onPressed: onAction,
@@ -683,7 +696,10 @@ class _AsliHomeState extends State<AsliHome> {
         const Icon(Icons.cloud_off_rounded, color: AsliStitch.error),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(asliErrorText(_error!), style: AsliTextStyles.subtitle()),
+          child: Text(
+            asliErrorText(_error!),
+            style: AsliTextStyles.subtitle(),
+          ),
         ),
         TextButton(onPressed: _load, child: const Text("Retry")),
       ],
