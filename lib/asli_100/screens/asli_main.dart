@@ -89,7 +89,7 @@ class _AsliMainState extends State<AsliMain> {
                 NavigationDestination(
                   icon: Icon(Icons.eco_outlined),
                   selectedIcon: Icon(Icons.eco_rounded),
-                  label: "Batches",
+                  label: "Products",
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.receipt_long_outlined),

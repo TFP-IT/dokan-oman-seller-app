@@ -19,7 +19,10 @@ class AsliProductsScreen extends StatelessWidget {
 
   static const _tabs = [
     ("all", "All"),
-    ("published", "Live"),
+    ("live", "Live"),
+    ("hidden", "Hidden"),
+    ("out_of_stock", "Out of Stock"),
+    ("low_stock", "Low Stock"),
     ("pending", "Pending"),
     ("rejected", "Needs Changes"),
   ];
@@ -33,7 +36,7 @@ class AsliProductsScreen extends StatelessWidget {
         backgroundColor: MyTheme.paper,
         appBar: asliAppBar(
           context,
-          "Organic Batches",
+          "Products",
           showBack: showBack,
           bottom: TabBar(
             isScrollable: true,
@@ -47,7 +50,7 @@ class AsliProductsScreen extends StatelessWidget {
           backgroundColor: MyTheme.navy,
           foregroundColor: Colors.white,
           icon: const Icon(Icons.add),
-          label: const Text("New Batch"),
+          label: const Text("New Product"),
           onPressed: () async {
             final saved = await Navigator.push<bool>(
               context,
@@ -86,6 +89,7 @@ class _BatchListState extends State<_BatchList>
   final _repo = AsliRepository();
   final _scroll = ScrollController();
   final List<AsliProduct> _items = [];
+  final Set<int> _busyIds = {};
   int _page = 1;
   bool _hasMore = true;
   bool _loading = false;
@@ -126,6 +130,116 @@ class _BatchListState extends State<_BatchList>
     await _fetch();
   }
 
+  Future<void> _toggleVisibility(AsliProduct p, bool visible) async {
+    if (_busyIds.contains(p.id)) return;
+    setState(() => _busyIds.add(p.id));
+    try {
+      final res = await _repo.updateProductVisibility(p.id, isPublished: visible);
+      if (!mounted) return;
+      asliToast(res.message);
+      refreshAll();
+    } catch (e) {
+      asliToastError(e);
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(p.id));
+    }
+  }
+
+  Future<void> _openRestockSheet(AsliProduct p) async {
+    final stockCtrl = TextEditingController(text: asliFmtQty(p.stockQty));
+    final minCtrl = TextEditingController(text: asliFmtQty(p.minOrderQty));
+    final stepCtrl = TextEditingController(text: asliFmtQty(p.qtyStep));
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: MyTheme.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+            18, 14, 18, MediaQuery.of(ctx).viewInsets.bottom + 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "Restock · ${p.name}",
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.body(size: 16, weight: FontWeight.w700, color: MyTheme.navy),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: stockCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: asliInput("Available Stock (${p.unitLabel}) *", hint: "10"),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: minCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: asliInput("Min Order Qty", hint: "0.5"),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: stepCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: asliInput("Qty Step", hint: "0.5"),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            AsliButton(
+              label: "Update Stock",
+              onPressed: () {
+                final s = double.tryParse(stockCtrl.text.trim());
+                final m = double.tryParse(minCtrl.text.trim());
+                final st = double.tryParse(stepCtrl.text.trim());
+                if (s == null || s < 0) {
+                  asliToast("Enter a valid stock quantity.");
+                  return;
+                }
+                if (m == null || m <= 0 || st == null || st <= 0) {
+                  asliToast("Min order qty and step must be greater than 0.");
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == true) {
+      setState(() => _busyIds.add(p.id));
+      try {
+        final res = await _repo.updateProductStock(
+          p.id,
+          stockQty: double.parse(stockCtrl.text.trim()),
+          minOrderQty: double.parse(minCtrl.text.trim()),
+          qtyStep: double.parse(stepCtrl.text.trim()),
+        );
+        if (!mounted) return;
+        asliToast(res.message);
+        refreshAll();
+      } catch (e) {
+        asliToastError(e);
+      } finally {
+        if (mounted) setState(() => _busyIds.remove(p.id));
+      }
+    }
+    stockCtrl.dispose();
+    minCtrl.dispose();
+    stepCtrl.dispose();
+  }
+
   Future<void> _fetch({bool reset = false}) async {
     if (!mounted) return;
     setState(() => _loading = true);
@@ -158,7 +272,7 @@ class _BatchListState extends State<_BatchList>
       onRefresh: _refresh,
       child: _items.isEmpty
           ? const AsliEmptyView(
-              text: "No batches here yet.\nTap '+ New Batch' to add an organic product & upload video proof.",
+              text: "No products here yet.\nTap '+ New Product' to add a product & upload video proof.",
             )
           : ListView.separated(
               controller: _scroll,
@@ -176,6 +290,7 @@ class _BatchListState extends State<_BatchList>
                 final p = _items[i];
                 return _BatchTile(
                   product: p,
+                  busy: _busyIds.contains(p.id),
                   onTap: () async {
                     final saved = await Navigator.push<bool>(
                       context,
@@ -187,6 +302,8 @@ class _BatchListState extends State<_BatchList>
                     if (saved == true) refreshAll();
                   },
                   onQr: () => AsliQrPreviewSheet.show(context, p),
+                  onRestock: () => _openRestockSheet(p),
+                  onToggleVisibility: (v) => _toggleVisibility(p, v),
                 );
               },
             ),
@@ -196,18 +313,25 @@ class _BatchListState extends State<_BatchList>
 
 class _BatchTile extends StatelessWidget {
   final AsliProduct product;
+  final bool busy;
   final VoidCallback onTap;
   final VoidCallback onQr;
+  final VoidCallback onRestock;
+  final ValueChanged<bool> onToggleVisibility;
 
   const _BatchTile({
     required this.product,
+    required this.busy,
     required this.onTap,
     required this.onQr,
+    required this.onRestock,
+    required this.onToggleVisibility,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = product;
+    final visible = !p.isHiddenBySeller;
     return AsliCard(
       padding: const EdgeInsets.all(12),
       onTap: onTap,
@@ -237,7 +361,7 @@ class _BatchTile extends StatelessWidget {
                       [
                         if (p.categoryName.isNotEmpty) p.categoryName,
                         if (p.batchId.isNotEmpty) p.batchId,
-                        if (p.weight.isNotEmpty) p.weight,
+                        "Min ${asliFmtQty(p.minOrderQty)} ${p.unitLabel}",
                       ].join(" · "),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -258,14 +382,32 @@ class _BatchTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Icon(Icons.videocam_outlined,
-                            size: 15, color: MyTheme.dark_grey),
-                        const SizedBox(width: 3),
-                        Text(
-                          "${p.stepsCount} steps",
-                          style: AppTheme.body(
-                            size: 12,
-                            color: MyTheme.dark_grey,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: p.isOutOfStock
+                                ? const Color(0xFFFBE7E4)
+                                : (p.isLowStock
+                                    ? const Color(0xFFFEF3C7)
+                                    : const Color(0xFFE2F3EC)),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            p.isOutOfStock
+                                ? "Out of Stock"
+                                : (p.isLowStock
+                                    ? "Low: ${p.formattedStock}"
+                                    : "Stock: ${p.formattedStock}"),
+                            style: AppTheme.body(
+                              size: 11,
+                              weight: FontWeight.w700,
+                              color: p.isOutOfStock
+                                  ? MyTheme.red
+                                  : (p.isLowStock
+                                      ? MyTheme.amber
+                                      : MyTheme.green),
+                            ),
                           ),
                         ),
                       ],
@@ -308,6 +450,61 @@ class _BatchTile extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ],
+          ),
+          const Divider(height: 16, color: MyTheme.hairline),
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: busy ? null : onRestock,
+                style: OutlinedButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: const Size(0, 32),
+                  side: const BorderSide(color: MyTheme.hairline),
+                ),
+                icon: const Icon(Icons.inventory_2_outlined,
+                    size: 15, color: MyTheme.navy),
+                label: Text(
+                  "Restock",
+                  style: AppTheme.body(
+                      size: 12, weight: FontWeight.w700, color: MyTheme.navy),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (p.reviewsCount > 0)
+                Row(
+                  children: [
+                    const Icon(Icons.star_rounded,
+                        size: 15, color: MyTheme.amber),
+                    const SizedBox(width: 2),
+                    Text(
+                      "${p.averageRating.toStringAsFixed(1)} (${p.reviewsCount})",
+                      style: AppTheme.body(
+                          size: 12,
+                          weight: FontWeight.w600,
+                          color: MyTheme.dark_grey),
+                    ),
+                  ],
+                ),
+              const Spacer(),
+              Text(
+                visible ? "Visible" : "Hidden",
+                style: AppTheme.body(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: visible ? MyTheme.green : MyTheme.medium_grey,
+                ),
+              ),
+              const SizedBox(width: 4),
+              SizedBox(
+                height: 28,
+                child: Switch.adaptive(
+                  value: visible,
+                  activeTrackColor: MyTheme.navy,
+                  onChanged: busy ? null : onToggleVisibility,
+                ),
               ),
             ],
           ),

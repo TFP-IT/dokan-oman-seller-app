@@ -111,10 +111,18 @@ class _AsliProductFormState extends State<AsliProductForm> {
   final _expiryDate = TextEditingController();
   final _price = TextEditingController();
   final _unit = TextEditingController(text: "/kg");
+  final _stockQty = TextEditingController(text: "10");
+  final _minOrderQty = TextEditingController(text: "0.5");
+  final _qtyStep = TextEditingController(text: "0.5");
+  final _maxOrderQty = TextEditingController();
+  final _lowStockThreshold = TextEditingController(text: "1");
   final _temperature = TextEditingController(text: "0°C - 4°C Chilled");
   final _purityNotes = TextEditingController();
 
   bool _complianceConfirmed = true;
+  bool _isPublished = true;
+  bool _togglingVisibility = false;
+  bool _updatingStock = false;
   List<String> _originPresets = const [
     "Nizwa, Al Dakhiliyah",
     "Jabal Akhdar",
@@ -142,7 +150,15 @@ class _AsliProductFormState extends State<AsliProductForm> {
   bool get _isLocked =>
       _loadedProduct?.isLocked ?? widget.initial?.isLocked ?? false;
 
-  static const _units = ["/kg", "/jar", "/liter", "/pack", "/box", "/piece"];
+  static const _units = [
+    "/kg",
+    "/500g",
+    "/jar",
+    "/box",
+    "/liter",
+    "/pack",
+    "/piece",
+  ];
   static const _tempOptions = [
     (
       key: "0°C - 4°C Chilled",
@@ -182,6 +198,11 @@ class _AsliProductFormState extends State<AsliProductForm> {
     _expiryDate.dispose();
     _price.dispose();
     _unit.dispose();
+    _stockQty.dispose();
+    _minOrderQty.dispose();
+    _qtyStep.dispose();
+    _maxOrderQty.dispose();
+    _lowStockThreshold.dispose();
     _temperature.dispose();
     _purityNotes.dispose();
     for (final s in _steps) {
@@ -235,6 +256,13 @@ class _AsliProductFormState extends State<AsliProductForm> {
         _expiryDate.text = prod.expiryDate;
         _price.text = prod.price;
         _unit.text = prod.unit.isNotEmpty ? prod.unit : "/kg";
+        _stockQty.text = asliFmtQty(prod.stockQty);
+        _minOrderQty.text = asliFmtQty(prod.minOrderQty);
+        _qtyStep.text = asliFmtQty(prod.qtyStep);
+        _maxOrderQty.text =
+            prod.maxOrderQty != null ? asliFmtQty(prod.maxOrderQty!) : "";
+        _lowStockThreshold.text = asliFmtQty(prod.lowStockThreshold);
+        _isPublished = !prod.isHiddenBySeller;
         _temperature.text =
             prod.temperature.isNotEmpty ? prod.temperature : "0°C - 4°C Chilled";
         _purityNotes.text = prod.purityNotes;
@@ -428,7 +456,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
       return;
     }
     if (!_complianceConfirmed) {
-      asliToast("Please confirm Organic & Halal Compliance.");
+      asliToast("Please confirm Asli 100% & Halal Compliance.");
       return;
     }
     if (_steps.isEmpty || _steps.any((s) => s.title.text.trim().isEmpty)) {
@@ -436,7 +464,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
       return;
     }
     if (!_steps.any((s) => s.hasUploaded)) {
-      asliToast("Please record or upload at least one process video/photo.");
+      asliToast("Please record at least one process video.");
       return;
     }
 
@@ -454,6 +482,15 @@ class _AsliProductFormState extends State<AsliProductForm> {
         "expiry_date": _expiryDate.text.trim(),
         "price": _price.text.trim(),
         "unit": _unit.text.trim().isEmpty ? "/kg" : _unit.text.trim(),
+        "stock_qty": double.tryParse(_stockQty.text.trim()) ?? 0,
+        "min_order_qty": double.tryParse(_minOrderQty.text.trim()) ?? 0.5,
+        "qty_step": double.tryParse(_qtyStep.text.trim()) ?? 0.5,
+        if (_maxOrderQty.text.trim().isNotEmpty &&
+            double.tryParse(_maxOrderQty.text.trim()) != null)
+          "max_order_qty": double.parse(_maxOrderQty.text.trim()),
+        "low_stock_threshold":
+            double.tryParse(_lowStockThreshold.text.trim()) ?? 1,
+        "is_published": _isPublished,
         "temperature": _temperature.text.trim(),
         "purity_notes": _purityNotes.text.trim(),
         if (_coverUploadId != null && _coverUploadId!.isNotEmpty)
@@ -600,7 +637,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
       backgroundColor: MyTheme.paper,
       appBar: asliAppBar(
         context,
-        _isEdit ? "Organic Batch Details" : "New Organic Batch",
+        _isEdit ? "Product Details" : "New Product",
         actions: [
           if (_loadedProduct != null)
             IconButton(
@@ -620,6 +657,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
                   children: [
                     if (_isLocked) _lockedBanner(),
+                    if (_loadedProduct != null) _quickManageBar(),
                     if (_loadedProduct?.adminNotes != null &&
                         _loadedProduct!.adminNotes!.isNotEmpty)
                       _adminFeedbackBanner(_loadedProduct!.adminNotes!),
@@ -645,9 +683,9 @@ class _AsliProductFormState extends State<AsliProductForm> {
                         Expanded(
                           child: _configTile(
                             icon: Icons.payments_outlined,
-                            title: "Price & Weight",
+                            title: "Price & Stock",
                             subtitle:
-                                "${_price.text.trim().isEmpty ? '0.000' : _price.text.trim()} OMR ${_unit.text.trim()} · ${_weight.text.trim()}",
+                                "${_price.text.trim().isEmpty ? '0.000' : _price.text.trim()} OMR ${_unit.text.trim()} · Stock: ${_stockQty.text.trim()} (Min ${_minOrderQty.text.trim()})",
                             onTap: _openPricingSheet,
                           ),
                         ),
@@ -775,7 +813,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
                           activeColor: MyTheme.navy,
                           contentPadding: EdgeInsets.zero,
                           title: Text(
-                            "I confirm organic & halal compliance",
+                            "I confirm Asli 100% & halal compliance",
                             style: AppTheme.body(
                               size: 13.5,
                               weight: FontWeight.w700,
@@ -796,6 +834,48 @@ class _AsliProductFormState extends State<AsliProductForm> {
                         ),
                       ),
                     ),
+                    if (!_isLocked) ...[
+                      const SizedBox(height: 10),
+                      Material(
+                        color: MyTheme.white,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFFC5C6D0)
+                                  .withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: SwitchListTile.adaptive(
+                            value: _isPublished,
+                            activeTrackColor: MyTheme.navy,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              "Visible to Customers (Publish)",
+                              style: AppTheme.body(
+                                size: 13.5,
+                                weight: FontWeight.w700,
+                                color: MyTheme.ink,
+                              ),
+                            ),
+                            subtitle: Text(
+                              _isPublished
+                                  ? "Shown in customer app once approved"
+                                  : "Hidden from customer app",
+                              style: AppTheme.body(
+                                size: 12,
+                                color: const Color(0xFF44474E),
+                              ),
+                            ),
+                            onChanged: (v) =>
+                                setState(() => _isPublished = v),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
       bottomNavigationBar: (_loading || _error != null || _isLocked)
@@ -809,8 +889,8 @@ class _AsliProductFormState extends State<AsliProductForm> {
                 ),
                 child: AsliButton(
                   label: _isEdit
-                      ? "Update & Resubmit Batch"
-                      : "Submit Batch for Verification",
+                      ? "Update & Resubmit Product"
+                      : "Submit Product for Verification",
                   busy: _saving,
                   onPressed: _save,
                 ),
@@ -832,7 +912,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                "Approved & Live on Dokan. Provenance records are locked.",
+                "Approved on Dokan. Video proof is locked, but stock & visibility remain editable.",
                 style: AppTheme.body(
                   size: 13,
                   weight: FontWeight.w600,
@@ -843,6 +923,183 @@ class _AsliProductFormState extends State<AsliProductForm> {
           ],
         ),
       );
+
+  Widget _quickManageBar() {
+    final p = _loadedProduct!;
+    final visible = !p.isHiddenBySeller;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: MyTheme.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: MyTheme.hairline),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  visible ? "Storefront: Visible" : "Storefront: Hidden",
+                  style: AppTheme.body(
+                    size: 13,
+                    weight: FontWeight.w700,
+                    color: visible ? MyTheme.green : MyTheme.medium_grey,
+                  ),
+                ),
+                Text(
+                  p.isOutOfStock
+                      ? "Out of Stock"
+                      : "Stock: ${p.formattedStock} · Min ${asliFmtQty(p.minOrderQty)}",
+                  style: AppTheme.body(
+                    size: 12,
+                    color: p.isOutOfStock
+                        ? MyTheme.red
+                        : (p.isLowStock ? MyTheme.amber : MyTheme.dark_grey),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          OutlinedButton.icon(
+            onPressed: _updatingStock ? null : _openQuickStockSheet,
+            icon: const Icon(Icons.inventory_2_outlined, size: 16),
+            label: Text(_updatingStock ? "..." : "Restock"),
+          ),
+          const SizedBox(width: 6),
+          Switch.adaptive(
+            value: visible,
+            activeTrackColor: MyTheme.navy,
+            onChanged: _togglingVisibility ? null : _toggleProductVisibility,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _toggleProductVisibility(bool nextVisible) async {
+    final p = _loadedProduct;
+    if (p == null || _togglingVisibility) return;
+    setState(() => _togglingVisibility = true);
+    try {
+      final res = await _repo.updateProductVisibility(p.id, isPublished: nextVisible);
+      if (!mounted) return;
+      setState(() {
+        _loadedProduct = res.product;
+        _isPublished = !res.product.isHiddenBySeller;
+      });
+      asliToast(res.message);
+    } catch (e) {
+      asliToastError(e);
+    } finally {
+      if (mounted) setState(() => _togglingVisibility = false);
+    }
+  }
+
+  Future<void> _openQuickStockSheet() async {
+    final p = _loadedProduct;
+    if (p == null) return;
+    final stockCtrl = TextEditingController(text: _stockQty.text);
+    final minCtrl = TextEditingController(text: _minOrderQty.text);
+    final stepCtrl = TextEditingController(text: _qtyStep.text);
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: MyTheme.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+            18, 14, 18, MediaQuery.of(ctx).viewInsets.bottom + 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "Update Stock (${p.unitLabel})",
+              style: AppTheme.body(size: 16, weight: FontWeight.w700, color: MyTheme.navy),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: stockCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: asliInput("Available Stock (${p.unitLabel}) *", hint: "10"),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: minCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: asliInput("Min Order Qty", hint: "0.5"),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: stepCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: asliInput("Qty Step", hint: "0.5"),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            AsliButton(
+              label: "Save Stock",
+              onPressed: () {
+                final s = double.tryParse(stockCtrl.text.trim());
+                final m = double.tryParse(minCtrl.text.trim());
+                final st = double.tryParse(stepCtrl.text.trim());
+                if (s == null || s < 0) {
+                  asliToast("Enter a valid stock quantity.");
+                  return;
+                }
+                if (m == null || m <= 0 || st == null || st <= 0) {
+                  asliToast("Min order qty and step must be greater than 0.");
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == true) {
+      setState(() => _updatingStock = true);
+      try {
+        final s = double.parse(stockCtrl.text.trim());
+        final m = double.parse(minCtrl.text.trim());
+        final st = double.parse(stepCtrl.text.trim());
+        final res = await _repo.updateProductStock(
+          p.id,
+          stockQty: s,
+          minOrderQty: m,
+          qtyStep: st,
+        );
+        if (!mounted) return;
+        setState(() {
+          _loadedProduct = res.product;
+          _stockQty.text = asliFmtQty(res.product.stockQty);
+          _minOrderQty.text = asliFmtQty(res.product.minOrderQty);
+          _qtyStep.text = asliFmtQty(res.product.qtyStep);
+        });
+        asliToast(res.message);
+      } catch (e) {
+        asliToastError(e);
+      } finally {
+        if (mounted) setState(() => _updatingStock = false);
+      }
+    }
+    stockCtrl.dispose();
+    minCtrl.dispose();
+    stepCtrl.dispose();
+  }
 
   Widget _adminFeedbackBanner(String note) => Container(
         margin: const EdgeInsets.only(bottom: 12),
@@ -1258,7 +1515,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
         children: [
           if (cats.isNotEmpty) ...[
             Text(
-              "Organic Category",
+              "Category",
               style: AppTheme.body(
                   size: 13, weight: FontWeight.w600, color: MyTheme.ink),
             ),
@@ -1292,7 +1549,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
             enabled: !_isLocked,
             decoration: asliInput(
               "Product Title (English) *",
-              hint: "e.g. Organic Sidr Honey",
+              hint: "e.g. Sidr Honey",
             ),
           ),
           const SizedBox(height: 10),
@@ -1310,68 +1567,161 @@ class _AsliProductFormState extends State<AsliProductForm> {
     );
   }
 
+  void _applyUnitPreset(String unit) {
+    final presets = _config?.unitStepPresets ?? const <AsliUnitStepPreset>[];
+    for (final pr in presets) {
+      if (pr.unit == unit) {
+        _minOrderQty.text = asliFmtQty(pr.minOrderQty);
+        _qtyStep.text = asliFmtQty(pr.qtyStep);
+        return;
+      }
+    }
+    if (unit == "/kg" || unit == "/liter") {
+      _minOrderQty.text = "0.5";
+      _qtyStep.text = "0.5";
+    } else {
+      _minOrderQty.text = "1";
+      _qtyStep.text = "1";
+    }
+  }
+
   Future<void> _openPricingSheet() => _openEditorSheet(
-        title: "Price, Unit & Weight",
+        title: "Price, Stock & Order Steps",
         validate: () {
           if (_price.text.trim().isEmpty) return "Price (OMR) is required.";
-          if (_batchId.text.trim().isEmpty) return "Batch SKU is required.";
+          if (_batchId.text.trim().isEmpty) return "Product SKU is required.";
           if (_weight.text.trim().isEmpty) return "Weight is required.";
+          final stock = double.tryParse(_stockQty.text.trim());
+          if (stock == null || stock < 0) return "Valid stock quantity is required.";
+          final minQ = double.tryParse(_minOrderQty.text.trim());
+          final stepQ = double.tryParse(_qtyStep.text.trim());
+          if (minQ == null || minQ <= 0 || stepQ == null || stepQ <= 0) {
+            return "Min order qty and step must be greater than 0.";
+          }
           return null;
         },
-        content: (setM) => Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _price,
-                    enabled: !_isLocked,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: asliInput("Unit Price (OMR) *", hint: "8.500"),
+        content: (setM) {
+          final availableUnits = {
+            ..._units,
+            ...?_config?.unitStepPresets.map((e) => e.unit),
+          }.toList();
+          return Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _price,
+                      enabled: !_isLocked,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: asliInput("Unit Price (OMR) *", hint: "8.500"),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _units.contains(_unit.text.trim())
-                        ? _unit.text.trim()
-                        : "/kg",
-                    decoration: asliInput("Unit"),
-                    items: _units
-                        .map((u) => DropdownMenuItem(value: u, child: Text(u)))
-                        .toList(),
-                    onChanged: _isLocked
-                        ? null
-                        : (v) {
-                            if (v != null) setM(() => _unit.text = v);
-                          },
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: availableUnits.contains(_unit.text.trim())
+                          ? _unit.text.trim()
+                          : "/kg",
+                      decoration: asliInput("Unit"),
+                      items: availableUnits
+                          .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+                          .toList(),
+                      onChanged: _isLocked
+                          ? null
+                          : (v) {
+                              if (v != null) {
+                                setM(() {
+                                  _unit.text = v;
+                                  _applyUnitPreset(v);
+                                });
+                              }
+                            },
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _batchId,
-                    enabled: !_isLocked,
-                    decoration: asliInput("Batch SKU *", hint: "B-2026-105"),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _stockQty,
+                      enabled: !_isLocked,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: asliInput("Available Stock *", hint: "10"),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _weight,
-                    enabled: !_isLocked,
-                    decoration: asliInput("Weight / Pack *", hint: "1 kg jar"),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _lowStockThreshold,
+                      enabled: !_isLocked,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: asliInput("Low Stock Alert", hint: "1"),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
-        ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _minOrderQty,
+                      enabled: !_isLocked,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: asliInput("Min Order Qty *", hint: "0.5"),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _qtyStep,
+                      enabled: !_isLocked,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: asliInput("Order Step *", hint: "0.5"),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _batchId,
+                      enabled: !_isLocked,
+                      decoration: asliInput("Product SKU *", hint: "P-2026-105"),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _weight,
+                      enabled: !_isLocked,
+                      decoration: asliInput("Weight / Pack *", hint: "1 kg jar"),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _maxOrderQty,
+                enabled: !_isLocked,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration:
+                    asliInput("Max Order Qty (optional)", hint: "No limit"),
+              ),
+            ],
+          );
+        },
       );
 
   Future<void> _openOriginSheet() => _openEditorSheet(
@@ -1481,7 +1831,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
               enabled: !_isLocked,
               maxLines: 3,
               decoration: asliInput(
-                "Organic Purity & Handling Notes",
+                "Purity & Handling Notes",
                 hint: "100% raw harvest, vet & municipality certified.",
               ),
             ),
@@ -1558,7 +1908,7 @@ class _AsliProductFormState extends State<AsliProductForm> {
                               ? "Uploading chunk ${st.uploadedChunks}/${st.totalChunks} (${(st.uploadProgress * 100).round()}%)"
                               : ready
                                   ? "Uploaded ${(st.mediaType ?? 'VIDEO').toUpperCase()} (ID: ${st.existingUploadId ?? 'saved'})"
-                                  : "Record or pick a 15–30s process video",
+                                  : "Record a live process video (max 60s)",
                           style: AppTheme.body(
                             size: 13,
                             weight: FontWeight.w700,
@@ -1581,32 +1931,18 @@ class _AsliProductFormState extends State<AsliProductForm> {
                     ),
                   ] else if (!_isLocked) ...[
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _pickAndUploadStepMedia(
-                              st,
-                              isVideo: true,
-                              modalSetState: setM,
-                            ),
-                            icon: const Icon(Icons.videocam_outlined, size: 18),
-                            label: Text(
-                                ready ? "Replace Video" : "Record / Pick Video"),
-                          ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _pickAndUploadStepMedia(
+                          st,
+                          isVideo: true,
+                          modalSetState: setM,
                         ),
-                        const SizedBox(width: 8),
-                        OutlinedButton.icon(
-                          onPressed: () => _pickAndUploadStepMedia(
-                            st,
-                            isVideo: false,
-                            modalSetState: setM,
-                          ),
-                          icon:
-                              const Icon(Icons.photo_camera_outlined, size: 17),
-                          label: const Text("Photo"),
-                        ),
-                      ],
+                        icon: const Icon(Icons.videocam_outlined, size: 18),
+                        label: Text(
+                            ready ? "Re-record Video" : "Record Live Video"),
+                      ),
                     ),
                   ],
                 ],

@@ -103,6 +103,10 @@ class _AsliHomeState extends State<AsliHome> {
             const SizedBox(height: 12),
             _changesRequestedCard(_prodKpis.changesRequested),
           ],
+          if (_prodKpis.outOfStock > 0 || _prodKpis.lowStock > 0) ...[
+            const SizedBox(height: 12),
+            _stockAlertCard(_prodKpis.outOfStock, _prodKpis.lowStock),
+          ],
           const SizedBox(height: 16),
           _addBatchBanner(),
           _sectionTitle("Shortcuts"),
@@ -115,7 +119,7 @@ class _AsliHomeState extends State<AsliHome> {
             ..._actionOrders.take(2).map(_orderCard),
           ],
           if (_recentBatches.isNotEmpty) ...[
-            _sectionTitle("Recent Organic Batches",
+            _sectionTitle("Recent Products",
                 action: "See all",
                 onAction: () =>
                     _tabOrPush(1, const AsliProductsScreen())),
@@ -254,19 +258,26 @@ class _AsliHomeState extends State<AsliHome> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 stat(
-                  "Live batches",
+                  "Live",
                   _loading ? null : _prodKpis.live.toString(),
-                  () => _tabOrPush(1, const AsliProductsScreen()),
+                  () => _tabOrPush(1, const AsliProductsScreen(initialTab: 1)),
+                ),
+                stat(
+                  "Hidden",
+                  _loading ? null : _prodKpis.hidden.toString(),
+                  () => _go(const AsliProductsScreen(initialTab: 2)),
+                ),
+                stat(
+                  "Out / Low",
+                  _loading
+                      ? null
+                      : (_prodKpis.outOfStock + _prodKpis.lowStock).toString(),
+                  () => _go(const AsliProductsScreen(initialTab: 3)),
                 ),
                 stat(
                   "Pending",
                   _loading ? null : _prodKpis.pending.toString(),
-                  () => _go(const AsliProductsScreen(initialTab: 2)),
-                ),
-                stat(
-                  "Action orders",
-                  _loading ? null : _orderKpis.actionRequired.toString(),
-                  () => _go(const AsliOrdersScreen(initialTab: 1)),
+                  () => _go(const AsliProductsScreen(initialTab: 5)),
                 ),
               ],
             ),
@@ -369,7 +380,7 @@ class _AsliHomeState extends State<AsliHome> {
   Widget _changesRequestedCard(int count) => Padding(
         padding: _gutter,
         child: AsliCard(
-          onTap: () => _go(const AsliProductsScreen(initialTab: 3)),
+          onTap: () => _go(const AsliProductsScreen(initialTab: 6)),
           child: Row(
             children: [
               Container(
@@ -387,7 +398,7 @@ class _AsliHomeState extends State<AsliHome> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "$count Batch${count > 1 ? 'es' : ''} Need Video/Info Update",
+                      "$count Product${count > 1 ? 's' : ''} Need Video/Info Update",
                       style: AppTheme.body(
                         size: 15,
                         weight: FontWeight.w700,
@@ -432,7 +443,7 @@ class _AsliHomeState extends State<AsliHome> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "Submit New Organic Batch",
+                      "Submit New Product",
                       style: AppTheme.body(
                         size: 15.5,
                         weight: FontWeight.w700,
@@ -492,12 +503,12 @@ class _AsliHomeState extends State<AsliHome> {
     final row1 = [
       (
         Icons.add_box_outlined,
-        "New Batch",
+        "New Product",
         () => _go(const AsliProductForm()),
       ),
       (
         Icons.eco_outlined,
-        "Batches",
+        "Products",
         () => _tabOrPush(1, const AsliProductsScreen()),
       ),
       (
@@ -581,6 +592,49 @@ class _AsliHomeState extends State<AsliHome> {
         ),
       );
 
+  Widget _stockAlertCard(int outCount, int lowCount) => Padding(
+        padding: _gutter,
+        child: AsliCard(
+          onTap: () => _go(AsliProductsScreen(initialTab: outCount > 0 ? 3 : 4)),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: MyTheme.amber.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child:
+                    const Icon(Icons.inventory_2_outlined, color: MyTheme.amber),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      outCount > 0
+                          ? "$outCount Out of Stock · $lowCount Low Stock"
+                          : "$lowCount Low Stock Product${lowCount > 1 ? 's' : ''}",
+                      style: AppTheme.body(
+                          size: 14.5,
+                          weight: FontWeight.w700,
+                          color: MyTheme.ink),
+                    ),
+                    Text(
+                      "Tap to restock quantities cleanly",
+                      style: AppTheme.body(size: 12.5, color: MyTheme.dark_grey),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: MyTheme.amber),
+            ],
+          ),
+        ),
+      );
+
   Widget _batchCard(AsliProduct p) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
         child: AsliCard(
@@ -606,10 +660,17 @@ class _AsliHomeState extends State<AsliHome> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      "${p.batchId.isNotEmpty ? '${p.batchId} · ' : ''}${p.price} ${p.unit}",
+                      [
+                        "${p.price} ${p.unit}",
+                        p.isOutOfStock ? "Out of Stock" : "Stock: ${p.formattedStock}",
+                        if (p.isHiddenBySeller) "Hidden",
+                      ].join(" · "),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.body(size: 12.5, color: MyTheme.medium_grey),
+                      style: AppTheme.body(
+                        size: 12.5,
+                        color: p.isOutOfStock ? MyTheme.red : MyTheme.medium_grey,
+                      ),
                     ),
                   ],
                 ),

@@ -62,33 +62,11 @@ Future<String?> asliPickImage(BuildContext context, {int maxMb = 5}) async {
   return x.path;
 }
 
-/// Records or picks a process verification video and enforces [maxMb] (default 50 MB).
+/// Records a live process verification video (max 60s) and enforces [maxMb] (default 50 MB).
 Future<String?> asliPickVideo(BuildContext context, {int maxMb = 50}) async {
-  final source = await showModalBottomSheet<ImageSource>(
-    context: context,
-    builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.videocam_outlined, color: MyTheme.navy),
-            title: const Text("Record live process video"),
-            subtitle: const Text("Shows authentic step-by-step preparation"),
-            onTap: () => Navigator.pop(ctx, ImageSource.camera),
-          ),
-          ListTile(
-            leading: const Icon(Icons.video_library_outlined),
-            title: const Text("Choose video from gallery"),
-            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (source == null) return null;
   final x = await ImagePicker().pickVideo(
-    source: source,
-    maxDuration: const Duration(minutes: 3),
+    source: ImageSource.camera,
+    maxDuration: const Duration(seconds: 60),
   );
   if (x == null) return null;
   final len = await File(x.path).length();

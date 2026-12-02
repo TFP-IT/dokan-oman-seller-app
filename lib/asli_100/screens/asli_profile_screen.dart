@@ -197,7 +197,7 @@ class _AsliProfileScreenState extends State<AsliProfileScreen> {
                                   Text(
                                     p?.name.isNotEmpty == true
                                         ? p!.name
-                                        : "Organic Farm",
+                                        : "Asli 100% Farm",
                                     style: AppTheme.body(
                                       size: 16.5,
                                       weight: FontWeight.w700,
@@ -265,8 +265,8 @@ class _AsliProfileScreenState extends State<AsliProfileScreen> {
                             TextFormField(
                               controller: _tags,
                               decoration: asliInput(
-                                "Organic Produce Tags (comma separated)",
-                                hint: "Organic Beef, Sidr Honey, Goat Milk",
+                                "Produce Tags (comma separated)",
+                                hint: "Fresh Beef, Sidr Honey, Goat Milk",
                               ),
                             ),
                             const SizedBox(height: 12),

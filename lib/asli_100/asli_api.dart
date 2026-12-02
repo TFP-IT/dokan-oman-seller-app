@@ -125,6 +125,16 @@ class AsliApi {
             .timeout(_timeout),
       );
 
+  static Future<dynamic> patch(String fullUrl, {Object? body}) => _send(
+        () => http
+            .patch(
+              Uri.parse(fullUrl),
+              headers: headers(),
+              body: jsonEncode(body ?? {}),
+            )
+            .timeout(_timeout),
+      );
+
   static Future<dynamic> delete(String fullUrl, {Object? body}) => _send(
         () => http
             .delete(

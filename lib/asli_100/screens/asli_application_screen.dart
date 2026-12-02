@@ -149,7 +149,7 @@ class _AsliApplicationScreenState extends State<AsliApplicationScreen> {
                   if (a.isPending)
                     AsliCard(
                       child: Text(
-                        "Our team is reviewing your Asli 100% producer profile. You'll get access to add organic batches and process videos once approved in the Admin Panel.",
+                        "Our team is reviewing your Asli 100% producer profile. You'll get access to add products and process videos once approved in the Admin Panel.",
                         style: AppTheme.body(size: 14),
                       ),
                     )

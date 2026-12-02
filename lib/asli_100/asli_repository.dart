@@ -261,7 +261,56 @@ class AsliRepository {
       product: AsliProduct.fromJson(
         d["product"] is Map ? asliMap(d["product"]) : d,
       ),
-      message: _message(res, "Batch updated and sent for verification."),
+      message: _message(res, "Product updated and sent for verification."),
+    );
+  }
+
+  Future<({AsliProduct product, String message})> updateProductVisibility(
+    int id, {
+    required bool isPublished,
+  }) async {
+    final res = await AsliApi.patch(
+      AsliApi.seller("products/$id/visibility"),
+      body: {"is_published": isPublished},
+    );
+    final d = _data(res);
+    return (
+      product: AsliProduct.fromJson(
+        d["product"] is Map ? asliMap(d["product"]) : d,
+      ),
+      message: _message(
+        res,
+        isPublished
+            ? "Product is now live on the storefront."
+            : "Product hidden from storefront.",
+      ),
+    );
+  }
+
+  Future<({AsliProduct product, String message})> updateProductStock(
+    int id, {
+    required double stockQty,
+    double? minOrderQty,
+    double? qtyStep,
+    double? maxOrderQty,
+    double? lowStockThreshold,
+  }) async {
+    final res = await AsliApi.patch(
+      AsliApi.seller("products/$id/stock"),
+      body: {
+        "stock_qty": stockQty,
+        if (minOrderQty != null) "min_order_qty": minOrderQty,
+        if (qtyStep != null) "qty_step": qtyStep,
+        if (maxOrderQty != null) "max_order_qty": maxOrderQty,
+        if (lowStockThreshold != null) "low_stock_threshold": lowStockThreshold,
+      },
+    );
+    final d = _data(res);
+    return (
+      product: AsliProduct.fromJson(
+        d["product"] is Map ? asliMap(d["product"]) : d,
+      ),
+      message: _message(res, "Stock & order step updated."),
     );
   }
 

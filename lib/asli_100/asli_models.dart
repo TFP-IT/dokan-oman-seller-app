@@ -290,15 +290,44 @@ class AsliUploadLimits {
       );
 }
 
+class AsliUnitStepPreset {
+  final String unit;
+  final double minOrderQty;
+  final double qtyStep;
+  final String label;
+
+  const AsliUnitStepPreset({
+    required this.unit,
+    this.minOrderQty = 0.5,
+    this.qtyStep = 0.5,
+    this.label = "",
+  });
+
+  factory AsliUnitStepPreset.fromJson(Map<String, dynamic> j) =>
+      AsliUnitStepPreset(
+        unit: asliStr(j["unit"]) ?? "/kg",
+        minOrderQty: asliDouble(j["min_order_qty"]) ?? 0.5,
+        qtyStep: asliDouble(j["qty_step"]) ?? 0.5,
+        label: asliStr(j["label"]) ?? "",
+      );
+}
+
+String asliFmtQty(double q) {
+  final fixed = q.toStringAsFixed(3);
+  return fixed.replaceFirst(RegExp(r'\.?0+$'), '');
+}
+
 class AsliFormConfig {
   final List<AsliCategoryOption> categories;
   final List<AsliProcessStage> processStages;
   final AsliUploadLimits uploadLimits;
+  final List<AsliUnitStepPreset> unitStepPresets;
 
   AsliFormConfig({
     this.categories = const [],
     this.processStages = const [],
     this.uploadLimits = const AsliUploadLimits(),
+    this.unitStepPresets = const [],
   });
 
   factory AsliFormConfig.fromJson(Map<String, dynamic> j) => AsliFormConfig(
@@ -311,6 +340,9 @@ class AsliFormConfig {
         uploadLimits: j["upload_limits"] is Map
             ? AsliUploadLimits.fromJson(asliMap(j["upload_limits"]))
             : const AsliUploadLimits(),
+        unitStepPresets: asliList(j["unit_step_presets"])
+            .map((e) => AsliUnitStepPreset.fromJson(asliMap(e)))
+            .toList(),
       );
 }
 
@@ -421,12 +453,18 @@ class AsliProcessStep {
 class AsliProductKpis {
   final int total;
   final int live;
+  final int hidden;
+  final int outOfStock;
+  final int lowStock;
   final int pending;
   final int changesRequested;
 
   const AsliProductKpis({
     this.total = 0,
     this.live = 0,
+    this.hidden = 0,
+    this.outOfStock = 0,
+    this.lowStock = 0,
     this.pending = 0,
     this.changesRequested = 0,
   });
@@ -434,6 +472,9 @@ class AsliProductKpis {
   factory AsliProductKpis.fromJson(Map<String, dynamic> j) => AsliProductKpis(
         total: asliInt(j["total"]) ?? 0,
         live: asliInt(j["live"] ?? j["published"]) ?? 0,
+        hidden: asliInt(j["hidden"]) ?? 0,
+        outOfStock: asliInt(j["out_of_stock"]) ?? 0,
+        lowStock: asliInt(j["low_stock"]) ?? 0,
         pending: asliInt(j["pending"]) ?? 0,
         changesRequested:
             asliInt(j["changes_requested"] ?? j["rejected"]) ?? 0,
@@ -455,6 +496,13 @@ class AsliProduct {
   final String expiryDate;
   final String price;
   final String unit;
+  final double stockQty;
+  final double minOrderQty;
+  final double qtyStep;
+  final double? maxOrderQty;
+  final double lowStockThreshold;
+  final String stockStatus; // in_stock | low_stock | out_of_stock
+  final bool isOutOfStock;
   final String temperature;
   final String purityNotes;
   final String? imageUrl;
@@ -462,6 +510,10 @@ class AsliProduct {
   final String status;
   final String approvalState; // approved | pending | rejected | changes_requested
   final bool isPublished;
+  final bool isHiddenBySeller;
+  final String? hiddenAt;
+  final double averageRating;
+  final int reviewsCount;
   final String? adminNotes;
   final int stepsCount;
   final AsliQrMeta? qr;
@@ -482,6 +534,13 @@ class AsliProduct {
     this.expiryDate = "",
     this.price = "",
     this.unit = "/kg",
+    this.stockQty = 0,
+    this.minOrderQty = 0.5,
+    this.qtyStep = 0.5,
+    this.maxOrderQty,
+    this.lowStockThreshold = 1,
+    this.stockStatus = "in_stock",
+    this.isOutOfStock = false,
     this.temperature = "",
     this.purityNotes = "",
     this.imageUrl,
@@ -489,6 +548,10 @@ class AsliProduct {
     this.status = "Pending Verification",
     this.approvalState = "pending",
     this.isPublished = false,
+    this.isHiddenBySeller = false,
+    this.hiddenAt,
+    this.averageRating = 0,
+    this.reviewsCount = 0,
     this.adminNotes,
     this.stepsCount = 0,
     this.qr,
@@ -496,11 +559,21 @@ class AsliProduct {
   });
 
   bool get isLocked => isPublished || approvalState == "approved";
+  String get unitLabel => unit.replaceFirst("/", "").trim();
+  bool get isLowStock => !isOutOfStock && stockStatus == "low_stock";
+  String get formattedStock => "${asliFmtQty(stockQty)} $unitLabel";
 
   factory AsliProduct.fromJson(Map<String, dynamic> j) {
     final stepsList = asliList(j["steps"])
         .map((e) => AsliProcessStep.fromJson(asliMap(e)))
         .toList();
+    final stock = asliDouble(j["stock_qty"]) ?? 0;
+    final minQty = asliDouble(j["min_order_qty"]) ?? 0.5;
+    final outFlag =
+        j.containsKey("is_out_of_stock") ? asliBool(j["is_out_of_stock"]) : (stock <= 0 || stock < minQty);
+    final hiddenFlag = j.containsKey("is_hidden_by_seller")
+        ? asliBool(j["is_hidden_by_seller"])
+        : !asliBool(j["is_published"]);
     return AsliProduct(
       id: asliInt(j["id"]) ?? 0,
       asliCategoryId: asliInt(j["asli_category_id"] ?? j["category_id"]),
@@ -516,15 +589,27 @@ class AsliProduct {
       expiryDate: asliStr(j["expiry_date"]) ?? "",
       price: asliStr(j["price"] ?? j["price_omr"]) ?? "",
       unit: asliStr(j["unit"]) ?? "/kg",
+      stockQty: stock,
+      minOrderQty: minQty,
+      qtyStep: asliDouble(j["qty_step"]) ?? 0.5,
+      maxOrderQty: asliDouble(j["max_order_qty"]),
+      lowStockThreshold: asliDouble(j["low_stock_threshold"]) ?? 1,
+      stockStatus: asliStr(j["stock_status"]) ??
+          (outFlag ? "out_of_stock" : "in_stock"),
+      isOutOfStock: outFlag,
       temperature: asliStr(j["temperature"]) ?? "",
       purityNotes: asliStr(j["purity_notes"] ?? j["description"]) ?? "",
       imageUrl: asliStr(j["image_url"] ?? j["image"]),
       existingImageUploadId: asliStr(j["existing_image_upload_id"]),
       status: asliStr(j["status"]) ?? "Pending Verification",
-      approvalState: (asliStr(j["approval_state"]) ??
+      approvalState: (asliStr(j["approval_state"] ?? j["approval_status"]) ??
               (asliBool(j["is_published"]) ? "approved" : "pending"))
           .toLowerCase(),
       isPublished: asliBool(j["is_published"]),
+      isHiddenBySeller: hiddenFlag,
+      hiddenAt: asliStr(j["hidden_at"]),
+      averageRating: asliDouble(j["average_rating"]) ?? 0,
+      reviewsCount: asliInt(j["reviews_count"]) ?? 0,
       adminNotes: asliStr(j["admin_notes"]),
       stepsCount: asliInt(j["steps_count"] ?? j["events_count"]) ??
           stepsList.length,
