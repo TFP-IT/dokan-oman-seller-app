@@ -29,9 +29,10 @@ void asliToast(String msg) =>
 
 void asliToastError(Object e) => asliToast(asliErrorText(e));
 
-String asliErrorText(Object e) => e is AsliApiException
-    ? e.message
-    : "Something went wrong. Please try again.";
+String asliErrorText(Object e) =>
+    e is AsliApiException
+        ? e.message
+        : "Something went wrong. Please try again.";
 
 /// Picks an image from Camera or Gallery and enforces [maxMb] (default 5 MB).
 Future<String?> asliPickImage(BuildContext context, {int maxMb = 5}) async {
@@ -42,27 +43,31 @@ Future<String?> asliPickImage(BuildContext context, {int maxMb = 5}) async {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text("Take photo"),
-            onTap: () => Navigator.pop(ctx, ImageSource.camera),
+    builder:
+        (ctx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: const Text("Take photo"),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text("Choose from gallery"),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: const Text("Choose from gallery"),
-            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-          ),
-        ],
-      ),
-    ),
+        ),
   );
   if (source == null) return null;
-  final x = await ImagePicker()
-      .pickImage(source: source, imageQuality: 82, maxWidth: 1600);
+  final x = await ImagePicker().pickImage(
+    source: source,
+    imageQuality: 82,
+    maxWidth: 1600,
+  );
   if (x == null) return null;
   if (await File(x.path).length() > maxMb * 1024 * 1024) {
     asliToast("Image must be $maxMb MB or smaller.");
@@ -151,11 +156,7 @@ class AsliBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int>? onSelectTab;
 
-  const AsliBottomNav({
-    super.key,
-    this.currentIndex = 0,
-    this.onSelectTab,
-  });
+  const AsliBottomNav({super.key, this.currentIndex = 0, this.onSelectTab});
 
   static const _items = [
     (Icons.grid_view_outlined, Icons.grid_view_rounded, "Home"),
@@ -195,23 +196,30 @@ class AsliBottomNav extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          padding: selected
-                              ? const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 3)
-                              : const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
+                          padding:
+                              selected
+                                  ? const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 3,
+                                  )
+                                  : const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
                           decoration: BoxDecoration(
-                            color: selected
-                                ? AsliStitch.accent
-                                : Colors.transparent,
+                            color:
+                                selected
+                                    ? AsliStitch.accent
+                                    : Colors.transparent,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Icon(
                             selected ? it.$2 : it.$1,
                             size: 22,
-                            color: selected
-                                ? AsliStitch.primary
-                                : AsliStitch.textSecondary,
+                            color:
+                                selected
+                                    ? AsliStitch.primary
+                                    : AsliStitch.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -220,12 +228,14 @@ class AsliBottomNav extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AsliTextStyles.badge(
-                            weight: selected
-                                ? AsliFontWeight.bold
-                                : AsliFontWeight.semiBold,
-                            color: selected
-                                ? AsliStitch.primary
-                                : AsliStitch.textSecondary,
+                            weight:
+                                selected
+                                    ? AsliFontWeight.bold
+                                    : AsliFontWeight.semiBold,
+                            color:
+                                selected
+                                    ? AsliStitch.primary
+                                    : AsliStitch.textSecondary,
                           ),
                         ),
                       ],
@@ -310,8 +320,11 @@ Widget asliModalHeader(
                   color: AsliStitch.surfaceContainer,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.close,
-                    size: 20, color: AsliStitch.textSecondary),
+                child: const Icon(
+                  Icons.close,
+                  size: 20,
+                  color: AsliStitch.textSecondary,
+                ),
               ),
             ),
           ],
@@ -325,7 +338,11 @@ class AsliErrorView extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
 
-  const AsliErrorView({super.key, required this.message, required this.onRetry});
+  const AsliErrorView({
+    super.key,
+    required this.message,
+    required this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -335,8 +352,11 @@ class AsliErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded,
-                size: 40, color: MyTheme.grey_153),
+            const Icon(
+              Icons.cloud_off_rounded,
+              size: 40,
+              color: MyTheme.grey_153,
+            ),
             const SizedBox(height: 12),
             Text(
               message,
@@ -462,57 +482,56 @@ class AsliButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = outlined ? color : Colors.white;
-    final child = busy
-        ? SizedBox(
-            height: 20,
-            width: 20,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: fg,
-            ),
-          )
-        : Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 19, color: fg),
-                const SizedBox(width: 8),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AsliTextStyles.button(color: fg),
+    final child =
+        busy
+            ? SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+            )
+            : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 19, color: fg),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AsliTextStyles.button(color: fg),
+                  ),
                 ),
-              ),
-            ],
-          );
+              ],
+            );
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
     );
     return SizedBox(
       width: double.infinity,
       height: 48,
-      child: outlined
-          ? OutlinedButton(
-              onPressed: busy ? null : onPressed,
-              style: OutlinedButton.styleFrom(
-                shape: shape,
-                side: BorderSide(color: color),
+      child:
+          outlined
+              ? OutlinedButton(
+                onPressed: busy ? null : onPressed,
+                style: OutlinedButton.styleFrom(
+                  shape: shape,
+                  side: BorderSide(color: color),
+                ),
+                child: child,
+              )
+              : FilledButton(
+                onPressed: busy ? null : onPressed,
+                style: FilledButton.styleFrom(
+                  backgroundColor: color,
+                  disabledBackgroundColor: color.withValues(alpha: 0.6),
+                  shape: shape,
+                ),
+                child: child,
               ),
-              child: child,
-            )
-          : FilledButton(
-              onPressed: busy ? null : onPressed,
-              style: FilledButton.styleFrom(
-                backgroundColor: color,
-                disabledBackgroundColor: color.withValues(alpha: 0.6),
-                shape: shape,
-              ),
-              child: child,
-            ),
     );
   }
 }
@@ -527,97 +546,105 @@ AppBar asliAppBar(
 }) {
   return AppBar(
     automaticallyImplyLeading: false,
-    leading: showBack
-        ? Center(
-            child: InkWell(
-              onTap: () => Navigator.maybePop(context),
-              borderRadius: BorderRadius.circular(99),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: const BoxDecoration(
-                  color: AsliStitch.surfaceContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.arrow_back_rounded,
-                  size: 20,
-                  color: AsliStitch.primary,
+    leading:
+        showBack
+            ? Center(
+              child: InkWell(
+                onTap: () => Navigator.maybePop(context),
+                borderRadius: BorderRadius.circular(99),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(
+                    color: AsliStitch.surfaceContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_rounded,
+                    size: 20,
+                    color: AsliStitch.primary,
+                  ),
                 ),
               ),
-            ),
-          )
-        : null,
+            )
+            : null,
     titleSpacing: showBack ? 4 : 16,
     backgroundColor: AsliStitch.surface,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
     scrolledUnderElevation: 0,
     systemOverlayStyle: AppTheme.lightStatusBar,
-    shape: bottom == null
-        ? const Border(bottom: BorderSide(color: AsliStitch.borderSubtle))
-        : null,
-    title: subtitle == null
-        ? Text(
-            title,
-            style: AsliTextStyles.appBarTitle(),
-          )
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AsliTextStyles.appBarTitle(compact: true),
-              ),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AsliTextStyles.badge(
-                  weight: AsliFontWeight.semiBold,
-                  color: AsliStitch.textSecondary,
+    shape:
+        bottom == null
+            ? const Border(bottom: BorderSide(color: AsliStitch.borderSubtle))
+            : null,
+    title:
+        subtitle == null
+            ? Text(title, style: AsliTextStyles.appBarTitle())
+            : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AsliTextStyles.appBarTitle(compact: true),
                 ),
-              ),
-            ],
-          ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AsliTextStyles.badge(
+                    weight: AsliFontWeight.semiBold,
+                    color: AsliStitch.textSecondary,
+                  ),
+                ),
+              ],
+            ),
     actions: actions,
     bottom: bottom,
   );
 }
 
-InputDecoration asliInput(String label, {String? hint, String? error, Widget? prefixIcon, Widget? suffixIcon}) =>
-    InputDecoration(
-      labelText: label.isEmpty ? null : label,
-      hintText: hint,
-      errorText: error,
-      prefixIcon: prefixIcon,
-      suffixIcon: suffixIcon,
-      isDense: true,
-      filled: true,
-      fillColor: AsliStitch.surfaceDim,
-      hintStyle: AsliTextStyles.subtitle(
-          size: AsliFontSize.body, color: AsliStitch.textMuted),
-      labelStyle: AsliTextStyles.body(
-          size: AsliFontSize.body,
-          weight: AsliFontWeight.semiBold,
-          color: AsliStitch.textSecondary),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AsliStitch.border),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AsliStitch.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AsliStitch.primary, width: 1.5),
-      ),
-    );
+InputDecoration asliInput(
+  String label, {
+  String? hint,
+  String? error,
+  Widget? prefixIcon,
+  Widget? suffixIcon,
+}) => InputDecoration(
+  labelText: label.isEmpty ? null : label,
+  hintText: hint,
+  errorText: error,
+  prefixIcon: prefixIcon,
+  suffixIcon: suffixIcon,
+  isDense: true,
+  filled: true,
+  fillColor: AsliStitch.surfaceDim,
+  hintStyle: AsliTextStyles.subtitle(
+    size: AsliFontSize.body,
+    color: AsliStitch.textMuted,
+  ),
+  labelStyle: AsliTextStyles.body(
+    size: AsliFontSize.body,
+    weight: AsliFontWeight.semiBold,
+    color: AsliStitch.textSecondary,
+  ),
+  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+  border: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: const BorderSide(color: AsliStitch.border),
+  ),
+  enabledBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: const BorderSide(color: AsliStitch.border),
+  ),
+  focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: const BorderSide(color: AsliStitch.primary, width: 1.5),
+  ),
+);
 
 class AsliNetImage extends StatelessWidget {
   final String? url;
@@ -643,16 +670,21 @@ class AsliNetImage extends StatelessWidget {
         border: Border.all(color: MyTheme.hairline),
       ),
       clipBehavior: Clip.antiAlias,
-      child: u.isEmpty
-          ? Icon(fallbackIcon, color: MyTheme.navy, size: size * 0.45)
-          : Image.network(
-              u,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) =>
-                  Icon(fallbackIcon, color: MyTheme.navy, size: size * 0.45),
-            ),
+      child:
+          u.isEmpty
+              ? Icon(fallbackIcon, color: MyTheme.navy, size: size * 0.45)
+              : Image.network(
+                u,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder:
+                    (_, __, ___) => Icon(
+                      fallbackIcon,
+                      color: MyTheme.navy,
+                      size: size * 0.45,
+                    ),
+              ),
     );
   }
 }
@@ -716,12 +748,12 @@ class _AsliQrPreviewSheetState extends State<AsliQrPreviewSheet> {
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
-    final pngUrl = (_qr?.pngUrl.isNotEmpty ?? false)
-        ? _qr!.pngUrl
-        : _repo.productQrPngUrl(p.id);
-    final passportId = (_qr?.passportId.isNotEmpty ?? false)
-        ? _qr!.passportId
-        : p.passportTag;
+    final pngUrl =
+        (_qr?.pngUrl.isNotEmpty ?? false)
+            ? _qr!.pngUrl
+            : _repo.productQrPngUrl(p.id);
+    final passportId =
+        (_qr?.passportId.isNotEmpty ?? false) ? _qr!.passportId : p.passportTag;
     final verificationUrl = _qr?.verificationUrl ?? "";
 
     return Column(
@@ -753,8 +785,10 @@ class _AsliQrPreviewSheetState extends State<AsliQrPreviewSheet> {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AsliStitch.accent.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(999),
@@ -773,17 +807,21 @@ class _AsliQrPreviewSheetState extends State<AsliQrPreviewSheet> {
               const SizedBox(height: 12),
               Container(
                 width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
-                  color: _isPublished
-                      ? AsliStitch.success.withValues(alpha: 0.12)
-                      : AsliStitch.secondary.withValues(alpha: 0.10),
+                  color:
+                      _isPublished
+                          ? AsliStitch.success.withValues(alpha: 0.12)
+                          : AsliStitch.secondary.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: _isPublished
-                        ? AsliStitch.success.withValues(alpha: 0.30)
-                        : AsliStitch.secondary.withValues(alpha: 0.25),
+                    color:
+                        _isPublished
+                            ? AsliStitch.success.withValues(alpha: 0.30)
+                            : AsliStitch.secondary.withValues(alpha: 0.25),
                   ),
                 ),
                 child: Row(
@@ -793,9 +831,10 @@ class _AsliQrPreviewSheetState extends State<AsliQrPreviewSheet> {
                           ? Icons.verified_rounded
                           : Icons.hourglass_top_rounded,
                       size: 18,
-                      color: _isPublished
-                          ? AsliStitch.success
-                          : AsliStitch.secondary,
+                      color:
+                          _isPublished
+                              ? AsliStitch.success
+                              : AsliStitch.secondary,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -803,15 +842,16 @@ class _AsliQrPreviewSheetState extends State<AsliQrPreviewSheet> {
                         _isPublished
                             ? "Verified & Live — Customers can scan & order."
                             : _approvalState == "rejected" ||
-                                    _approvalState == "changes_requested"
-                                ? "Changes Requested${_adminNotes != null ? ': $_adminNotes' : ''}"
-                                : "Waiting for Super Admin Approval (Preview only).",
+                                _approvalState == "changes_requested"
+                            ? "Changes Requested${_adminNotes != null ? ': $_adminNotes' : ''}"
+                            : "Waiting for Super Admin Approval (Preview only).",
                         style: AppTheme.body(
                           size: 12,
                           weight: FontWeight.w500,
-                          color: _isPublished
-                              ? AsliStitch.primary
-                              : AsliStitch.secondary,
+                          color:
+                              _isPublished
+                                  ? AsliStitch.primary
+                                  : AsliStitch.secondary,
                         ),
                       ),
                     ),
@@ -836,34 +876,45 @@ class _AsliQrPreviewSheetState extends State<AsliQrPreviewSheet> {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: AsliStitch.borderSubtle),
                       ),
-                      child: _loading && pngUrl.isEmpty
-                          ? const SizedBox(
-                              width: 176,
-                              height: 176,
-                              child: Center(child: CircularProgressIndicator()),
-                            )
-                          : Image.network(
-                              pngUrl,
-                              width: 176,
-                              height: 176,
-                              headers: AsliApi.imageHeaders(),
-                              loadingBuilder: (_, child, prog) => prog == null
-                                  ? child
-                                  : const SizedBox(
-                                      width: 176,
-                                      height: 176,
-                                      child: Center(
-                                          child: CircularProgressIndicator()),
-                                    ),
-                              errorBuilder: (_, __, ___) => const SizedBox(
+                      child:
+                          _loading && pngUrl.isEmpty
+                              ? const SizedBox(
                                 width: 176,
                                 height: 176,
                                 child: Center(
-                                  child: Icon(Icons.qr_code_2_rounded,
-                                      size: 96, color: AsliStitch.primary),
+                                  child: CircularProgressIndicator(),
                                 ),
+                              )
+                              : Image.network(
+                                pngUrl,
+                                width: 176,
+                                height: 176,
+                                headers: AsliApi.imageHeaders(),
+                                loadingBuilder:
+                                    (_, child, prog) =>
+                                        prog == null
+                                            ? child
+                                            : const SizedBox(
+                                              width: 176,
+                                              height: 176,
+                                              child: Center(
+                                                child:
+                                                    CircularProgressIndicator(),
+                                              ),
+                                            ),
+                                errorBuilder:
+                                    (_, __, ___) => const SizedBox(
+                                      width: 176,
+                                      height: 176,
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.qr_code_2_rounded,
+                                          size: 96,
+                                          color: AsliStitch.primary,
+                                        ),
+                                      ),
+                                    ),
                               ),
-                            ),
                     ),
                     const SizedBox(height: 10),
                     Text(
@@ -883,7 +934,11 @@ class _AsliQrPreviewSheetState extends State<AsliQrPreviewSheet> {
         if (verificationUrl.isNotEmpty)
           Container(
             padding: EdgeInsets.fromLTRB(
-                24, 10, 24, MediaQuery.of(context).padding.bottom + 18),
+              24,
+              10,
+              24,
+              MediaQuery.of(context).padding.bottom + 18,
+            ),
             decoration: const BoxDecoration(
               color: AsliStitch.surface,
               border: Border(top: BorderSide(color: AsliStitch.borderSubtle)),
@@ -906,7 +961,10 @@ class _AsliQrPreviewSheetState extends State<AsliQrPreviewSheet> {
                 label: Text(
                   "Copy Verification Link",
                   style: AppTheme.body(
-                      size: 15, weight: FontWeight.w600, color: Colors.white),
+                    size: 15,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -915,4 +973,3 @@ class _AsliQrPreviewSheetState extends State<AsliQrPreviewSheet> {
     );
   }
 }
-
