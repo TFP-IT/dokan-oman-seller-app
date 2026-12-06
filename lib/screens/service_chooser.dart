@@ -3,6 +3,8 @@ import 'package:active_ecommerce_seller_app/asli_100/asli_session.dart';
 import 'package:active_ecommerce_seller_app/cook_habibi/ch_api.dart';
 import 'package:active_ecommerce_seller_app/cook_habibi/ch_session.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_session.dart';
+import 'package:active_ecommerce_seller_app/meat_buddy/mb_mock_store.dart';
+import 'package:active_ecommerce_seller_app/meat_buddy/screens/mb_main.dart';
 import 'package:active_ecommerce_seller_app/custom/CommonFunctoins.dart';
 import 'package:active_ecommerce_seller_app/helpers/shared_value_helper.dart';
 import 'package:active_ecommerce_seller_app/helpers/shop_info_helper.dart';
@@ -92,6 +94,25 @@ class SellerServices {
       tint: const Color(0xFFE2F3EC),
       open: AsliSession.startScreen,
       status: AsliSession.getStatus,
+    ),
+    SellerService(
+      id: "meat_buddy",
+      title: "MeatBuddy",
+      subtitle: "Animal share-locking, halal slaughter slots & cold-chain orders",
+      icon: Icons.set_meal_outlined,
+      accent: const Color(0xFF0F766E),
+      tint: const Color(0xFFE6F4F1),
+      open: () async => const MbMain(),
+      status: () async {
+        final store = MbMockStore.instance;
+        final pending = store.actionNeededCount;
+        return ServiceStatus(
+          pending > 0
+              ? "${store.activeListingsCount} active animals, $pending pending"
+              : "${store.activeListingsCount} active animals",
+          pending > 0 ? MyTheme.amber_ink : MyTheme.green,
+        );
+      },
     ),
   ];
 
