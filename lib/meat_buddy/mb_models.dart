@@ -1,234 +1,359 @@
-class MbShareTier {
-  final String label;
-  final double fraction;
-  final double priceOmr;
-  final double kg;
+// Models for `/seller/meat-buddy/*`. The JSON is described in
+// docs/MEAT_BUDDY_SELLER_BACKEND_API.md.
 
-  const MbShareTier({
-    required this.label,
-    required this.fraction,
-    required this.priceOmr,
-    required this.kg,
-  });
+Map<String, dynamic> mbMap(dynamic v) =>
+    v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+
+List<T> mbListOf<T>(dynamic v, T Function(Map<String, dynamic>) parse) =>
+    v is List ? v.map((e) => parse(mbMap(e))).toList() : <T>[];
+
+String mbStr(dynamic v) => v?.toString().trim() ?? "";
+int mbInt(dynamic v) => mbNum(v)?.toInt() ?? 0;
+double? mbNum(dynamic v) => v is num ? v.toDouble() : double.tryParse(mbStr(v));
+bool mbBool(dynamic v) => v == true || v == 1 || v == "1";
+
+/// Server times are UTC; the app shows local time.
+DateTime? mbDate(dynamic v) => DateTime.tryParse(mbStr(v))?.toLocal();
+
+/// How the server answers one group offer on the vendor's behalf. Same rules
+/// as the backend; here only to show the vendor what their prices will do.
+({String reply, double price}) mbAnswerOffer({
+  required double offer,
+  required double current,
+  required double deal,
+  required double floor,
+}) {
+  if (offer >= current) return (reply: "accepted", price: current);
+  if (offer >= deal) return (reply: "accepted", price: offer);
+  final from = offer >= floor ? offer : deal;
+  final price = ((from + current) / 2).ceilToDouble();
+  return (
+    reply: offer >= floor ? "counter" : "too_low",
+    price: price < current ? price : current,
+  );
 }
 
-class MbAnimalListing {
-  final String id;
-  final String category; // goat, lamb, camel, cow
-  final String categoryName;
-  final String title;
-  final String animalTag;
-  final String origin;
-  final double weightKg;
-  final double yieldKg;
-  final double priceOmr;
-  final String slaughterDate;
-  final String imageUrl;
-  final String description;
-  final String status; // open, funded, slaughtered, completed
-  final bool isOpen;
-  final int slots;
-  final int joinedCount;
-  final String passportTag;
-  final bool isColdChain;
-  final String vetRef;
-  final List<MbShareTier> shares;
-
-  const MbAnimalListing({
-    required this.id,
-    required this.category,
-    required this.categoryName,
-    required this.title,
-    required this.animalTag,
-    required this.origin,
-    required this.weightKg,
-    required this.yieldKg,
-    required this.priceOmr,
-    required this.slaughterDate,
-    required this.imageUrl,
-    required this.description,
-    required this.status,
-    required this.isOpen,
-    required this.slots,
-    required this.joinedCount,
-    required this.passportTag,
-    this.isColdChain = true,
-    this.vetRef = 'MOH-VET-OM-2026',
-    this.shares = const [],
-  });
-
-  int get fundedPercent =>
-      slots <= 0 ? 0 : ((joinedCount / slots) * 100).round().clamp(0, 100);
-
-  MbAnimalListing copyWith({
-    String? category,
-    String? categoryName,
-    String? title,
-    String? animalTag,
-    String? origin,
-    double? weightKg,
-    double? yieldKg,
-    double? priceOmr,
-    String? slaughterDate,
-    String? imageUrl,
-    String? description,
-    String? status,
-    bool? isOpen,
-    int? slots,
-    int? joinedCount,
-    String? passportTag,
-    bool? isColdChain,
-    String? vetRef,
-    List<MbShareTier>? shares,
-  }) {
-    return MbAnimalListing(
-      id: id,
-      category: category ?? this.category,
-      categoryName: categoryName ?? this.categoryName,
-      title: title ?? this.title,
-      animalTag: animalTag ?? this.animalTag,
-      origin: origin ?? this.origin,
-      weightKg: weightKg ?? this.weightKg,
-      yieldKg: yieldKg ?? this.yieldKg,
-      priceOmr: priceOmr ?? this.priceOmr,
-      slaughterDate: slaughterDate ?? this.slaughterDate,
-      imageUrl: imageUrl ?? this.imageUrl,
-      description: description ?? this.description,
-      status: status ?? this.status,
-      isOpen: isOpen ?? this.isOpen,
-      slots: slots ?? this.slots,
-      joinedCount: joinedCount ?? this.joinedCount,
-      passportTag: passportTag ?? this.passportTag,
-      isColdChain: isColdChain ?? this.isColdChain,
-      vetRef: vetRef ?? this.vetRef,
-      shares: shares ?? this.shares,
-    );
-  }
-}
-
-enum MbOrderStatus {
-  escrowHeld,
-  slaughterScheduled,
-  halalProcessed,
-  coldChainDispatch,
-  delivered,
-}
-
-class MbBookingOrder {
-  final String id;
-  final String orderCode;
-  final String listingId;
-  final String animalTitle;
-  final String animalTag;
-  final String passportTag;
-  final String customerName;
-  final String customerPhone;
-  final String deliveryAddress;
-  final String shareLabel;
-  final double kg;
-  final double amountOmr;
-  final String escrowStatus; // held | released
-  final MbOrderStatus status;
-  final String coldChainTemp;
-  final String slaughterDate;
-  final String createdAt;
-
-  const MbBookingOrder({
-    required this.id,
-    required this.orderCode,
-    required this.listingId,
-    required this.animalTitle,
-    required this.animalTag,
-    required this.passportTag,
-    required this.customerName,
-    required this.customerPhone,
-    required this.deliveryAddress,
-    required this.shareLabel,
-    required this.kg,
-    required this.amountOmr,
-    required this.escrowStatus,
-    required this.status,
-    required this.coldChainTemp,
-    required this.slaughterDate,
-    required this.createdAt,
-  });
-
-  bool get isEscrowReleased => escrowStatus == 'released';
-
-  String get statusLabel {
-    switch (status) {
-      case MbOrderStatus.escrowHeld:
-        return 'Escrow Held';
-      case MbOrderStatus.slaughterScheduled:
-        return 'Slaughter Scheduled';
-      case MbOrderStatus.halalProcessed:
-        return 'Halal Processed';
-      case MbOrderStatus.coldChainDispatch:
-        return 'Cold-Chain Transit';
-      case MbOrderStatus.delivered:
-        return 'Delivered';
-    }
-  }
-
-  String? get nextActionLabel {
-    switch (status) {
-      case MbOrderStatus.escrowHeld:
-        return 'Confirm Slaughter Slot';
-      case MbOrderStatus.slaughterScheduled:
-        return 'Mark Halal Processed';
-      case MbOrderStatus.halalProcessed:
-        return 'Dispatch Cold-Chain';
-      case MbOrderStatus.coldChainDispatch:
-        return 'Mark Delivered';
-      case MbOrderStatus.delivered:
-        return null;
-    }
-  }
-
-  MbBookingOrder copyWith({
-    MbOrderStatus? status,
-    String? escrowStatus,
-    String? coldChainTemp,
-  }) {
-    return MbBookingOrder(
-      id: id,
-      orderCode: orderCode,
-      listingId: listingId,
-      animalTitle: animalTitle,
-      animalTag: animalTag,
-      passportTag: passportTag,
-      customerName: customerName,
-      customerPhone: customerPhone,
-      deliveryAddress: deliveryAddress,
-      shareLabel: shareLabel,
-      kg: kg,
-      amountOmr: amountOmr,
-      escrowStatus: escrowStatus ?? this.escrowStatus,
-      status: status ?? this.status,
-      coldChainTemp: coldChainTemp ?? this.coldChainTemp,
-      slaughterDate: slaughterDate,
-      createdAt: createdAt,
-    );
-  }
-}
-
-class MbSellerProfile {
+class MbApplication {
+  /// not_applied | pending | approved | rejected
+  final String status;
   final String farmName;
-  final String ownerName;
-  final String region;
-  final String phone;
-  final String municipalityPermit;
-  final String vetLicense;
+  final String adminNotes;
+
+  MbApplication.fromJson(Map<String, dynamic> j)
+      : status = mbStr(j["status"]),
+        farmName = mbStr(j["farm_name"]),
+        adminNotes = mbStr(j["admin_notes"]);
+
+  bool get isApproved => status == "approved";
+  bool get isPending => status == "pending";
+  bool get isRejected => status == "rejected";
+}
+
+/// What customers see about this vendor.
+class MbVendor {
+  final String name;
+  final String photoUrl;
+  final String location;
   final double rating;
 
-  const MbSellerProfile({
-    required this.farmName,
-    required this.ownerName,
-    required this.region,
-    required this.phone,
-    required this.municipalityPermit,
-    required this.vetLicense,
-    required this.rating,
-  });
+  MbVendor.fromJson(Map<String, dynamic> j)
+      : name = mbStr(j["name"]),
+        photoUrl = mbStr(j["photo_url"]),
+        location = mbStr(j["location"]),
+        rating = mbNum(j["rating"]) ?? 0;
 }
 
+class MbDashboard {
+  final MbVendor vendor;
+  final int activeOffers;
+  final int liveGroups;
+  final int wonAwaitingPayment;
+  final int ordersToHandle;
+  final double pendingPayout;
+  final double releasedTotal;
+  final List<MbOrder> actionOrders;
+  final List<MbGroup> recentResults;
+
+  MbDashboard.fromJson(Map<String, dynamic> j)
+      : vendor = MbVendor.fromJson(mbMap(j["vendor"])),
+        activeOffers = mbInt(j["active_offers"]),
+        liveGroups = mbInt(j["live_groups"]),
+        wonAwaitingPayment = mbInt(j["won_awaiting_payment"]),
+        ordersToHandle = mbInt(j["orders_to_handle"]),
+        pendingPayout = mbNum(j["pending_payout"]) ?? 0,
+        releasedTotal = mbNum(j["released_total"]) ?? 0,
+        actionOrders = mbListOf(j["action_orders"], MbOrder.fromJson),
+        recentResults = mbListOf(j["recent_results"], MbGroup.fromJson);
+}
+
+/// An animal the vendor sells whole. [dealPrice] and [floorPrice] are secret:
+/// show them only on this vendor's own animal screens.
+class MbOffer {
+  final int id;
+  final String title;
+  final List<String> photos;
+  final double liveWeightKg;
+  final double meatKg;
+  final String location;
+  final String description;
+  final double price;
+  final double dealPrice;
+  final double floorPrice;
+  final int quantity;
+  final int reserved;
+  final int available;
+
+  /// active | hidden | sold_out
+  final String status;
+  final int liveGroups;
+
+  MbOffer.fromJson(Map<String, dynamic> j)
+      : id = mbInt(j["id"]),
+        title = mbStr(j["animal_title"]),
+        photos = j["photos"] is List
+            ? (j["photos"] as List).map(mbStr).where((u) => u != "").toList()
+            : const [],
+        liveWeightKg = mbNum(j["live_weight_kg"]) ?? 0,
+        meatKg = mbNum(j["meat_kg"]) ?? 0,
+        location = mbStr(j["location"]),
+        description = mbStr(j["description"]),
+        price = mbNum(j["price_omr"]) ?? 0,
+        dealPrice = mbNum(j["deal_price"]) ?? mbNum(j["price_omr"]) ?? 0,
+        floorPrice = mbNum(j["floor_price"]) ?? mbNum(j["price_omr"]) ?? 0,
+        quantity = mbInt(j["quantity"]),
+        reserved = mbInt(j["reserved"]),
+        available = mbInt(j["available"]),
+        status = mbStr(j["status"]),
+        liveGroups = mbInt(j["live_groups"]);
+
+  bool get isHidden => status == "hidden";
+  String get photoUrl => photos.isEmpty ? "" : photos.first;
+}
+
+/// The short animal object inside groups and orders.
+class MbOfferRef {
+  final int id;
+  final String title;
+  final String photoUrl;
+  final double meatKg;
+
+  MbOfferRef.fromJson(Map<String, dynamic> j)
+      : id = mbInt(j["id"]),
+        title = mbStr(j["animal_title"]),
+        photoUrl = mbStr(j["photo_url"]),
+        meatKg = mbNum(j["meat_kg"]) ?? 0;
+}
+
+class MbRound {
+  final int round;
+  final double offer;
+
+  /// accepted | counter | too_low | unchanged
+  final String reply;
+  final double price;
+
+  MbRound.fromJson(Map<String, dynamic> j)
+      : round = mbInt(j["round"]),
+        offer = mbNum(j["offer"]) ?? 0,
+        reply = mbStr(j["reply"]),
+        price = mbNum(j["price"]) ?? 0;
+}
+
+/// One of the vendor's animals taking part in one customer group. A group
+/// with two of the vendor's animals gives two of these.
+class MbGroup {
+  final int id;
+  final String title;
+  final int totalShares;
+  final int membersCount;
+  final double? targetMeatKg;
+
+  /// The group's status: bargaining | voting | paying | ordered | cancelled
+  final String status;
+  final DateTime? deadline;
+  final MbOfferRef offer;
+  final double askingPrice;
+  final double myPrice;
+  final bool accepted;
+  final int rank;
+  final int candidatesCount;
+  final double? lowestPrice;
+  final int roundsUsed;
+  final int bargainRounds;
+  final int myVotes;
+  final int votesCast;
+
+  /// pending | won | lost | rejected | removed | cancelled
+  final String result;
+  final double? finalPrice;
+  final double? winnerPrice;
+  final int paidCount;
+  final int? orderId;
+  final List<MbRound> rounds;
+
+  MbGroup.fromJson(Map<String, dynamic> j)
+      : id = mbInt(j["id"]),
+        title = mbStr(j["title"]),
+        totalShares = mbInt(j["total_shares"]),
+        membersCount = mbInt(j["members_count"]),
+        targetMeatKg = mbNum(j["target_meat_kg"]),
+        status = mbStr(j["status"]),
+        deadline = mbDate(j["deadline"]),
+        offer = MbOfferRef.fromJson(mbMap(j["offer"])),
+        askingPrice = mbNum(j["asking_price"]) ?? 0,
+        myPrice = mbNum(j["my_price"]) ?? 0,
+        accepted = mbBool(j["accepted"]),
+        rank = mbInt(j["rank"]),
+        candidatesCount = mbInt(j["candidates_count"]),
+        lowestPrice = mbNum(j["lowest_price"]),
+        roundsUsed = mbInt(j["rounds_used"]),
+        bargainRounds = mbInt(j["bargain_rounds"]),
+        myVotes = mbInt(j["my_votes"]),
+        votesCast = mbInt(j["votes_cast"]),
+        result = mbStr(j["result"]),
+        finalPrice = mbNum(j["final_price"]),
+        winnerPrice = mbNum(j["winner_price"]),
+        paidCount = mbInt(j["paid_count"]),
+        orderId = mbNum(j["order_id"])?.toInt(),
+        rounds = mbListOf(j["rounds"], MbRound.fromJson);
+
+  bool get isPending => result == "pending";
+  bool get isWon => result == "won";
+}
+
+class MbOrderMember {
+  final String name;
+  final String phone;
+  final int shares;
+  final double meatKg;
+  final double amountPaid;
+  final String address;
+
+  MbOrderMember.fromJson(Map<String, dynamic> j)
+      : name = mbStr(j["name"]),
+        phone = mbStr(j["phone"]),
+        shares = mbInt(j["shares"]),
+        meatKg = mbNum(j["meat_kg"]) ?? 0,
+        amountPaid = mbNum(j["amount_paid"]) ?? 0,
+        address = mbStr(j["address"]);
+}
+
+class MbPayout {
+  final double gross;
+  final double commission;
+  final double net;
+
+  /// held | released | refunded
+  final String status;
+
+  MbPayout.fromJson(Map<String, dynamic> j)
+      : gross = mbNum(j["gross"]) ?? 0,
+        commission = mbNum(j["commission"]) ?? 0,
+        net = mbNum(j["net"]) ?? 0,
+        status = mbStr(j["status"]);
+}
+
+class MbOrderEvent {
+  final String status;
+  final DateTime? at;
+  final String note;
+
+  MbOrderEvent.fromJson(Map<String, dynamic> j)
+      : status = mbStr(j["status"]),
+        at = mbDate(j["at"]),
+        note = mbStr(j["note"]);
+}
+
+/// A won group where everyone has paid: one whole animal to deliver in parts.
+class MbOrder {
+  final int id;
+  final String ref;
+  final String groupTitle;
+  final MbOfferRef offer;
+  final int totalShares;
+  final double finalPrice;
+
+  /// placed | confirmed | slaughtered | out_for_delivery | delivered | cancelled
+  final String status;
+
+  /// Planned date once confirmed; the real date once slaughtered.
+  final DateTime? slaughterDate;
+  final List<MbOrderMember> members;
+  final MbPayout payout;
+  final List<MbOrderEvent> timeline;
+
+  /// What the server allows now: the next status and/or "cancel".
+  final List<String> nextActions;
+  final DateTime? createdAt;
+
+  MbOrder.fromJson(Map<String, dynamic> j)
+      : id = mbInt(j["id"]),
+        ref = mbStr(j["order_ref"]),
+        groupTitle = mbStr(j["group_title"]),
+        offer = MbOfferRef.fromJson(mbMap(j["offer"])),
+        totalShares = mbInt(j["total_shares"]),
+        finalPrice = mbNum(j["final_price"]) ?? 0,
+        status = mbStr(j["status"]),
+        slaughterDate = mbDate(j["slaughter_date"]),
+        members = mbListOf(j["members"], MbOrderMember.fromJson),
+        payout = MbPayout.fromJson(mbMap(j["payout"])),
+        timeline = mbListOf(j["timeline"], MbOrderEvent.fromJson),
+        nextActions = j["next_actions"] is List
+            ? (j["next_actions"] as List).map(mbStr).toList()
+            : const [],
+        createdAt = mbDate(j["created_at"]);
+
+  bool get canCancel => nextActions.contains("cancel");
+
+  /// The next status the vendor can set, or null.
+  String? get nextStatus {
+    for (final a in nextActions) {
+      if (mbNextLabels.containsKey(a)) return a;
+    }
+    return null;
+  }
+}
+
+const Map<String, String> mbNextLabels = {
+  "confirmed": "Confirm order",
+  "slaughtered": "Mark slaughtered",
+  "out_for_delivery": "Start delivery",
+  "delivered": "Mark delivered",
+};
+
+const Map<String, String> mbOrderLabels = {
+  "placed": "New order",
+  "confirmed": "Confirmed",
+  "slaughtered": "Slaughtered",
+  "out_for_delivery": "Out for delivery",
+  "delivered": "Delivered",
+  "cancelled": "Cancelled",
+};
+
+class MbEarningRow {
+  final int orderId;
+  final String orderRef;
+  final double net;
+  final String status;
+  final DateTime? at;
+
+  MbEarningRow.fromJson(Map<String, dynamic> j)
+      : orderId = mbInt(j["order_id"]),
+        orderRef = mbStr(j["order_ref"]),
+        net = mbNum(j["net"]) ?? 0,
+        status = mbStr(j["status"]),
+        at = mbDate(j["at"]);
+}
+
+class MbEarnings {
+  final double pending;
+  final double released;
+  final double commissionTotal;
+  final List<MbEarningRow> recent;
+
+  MbEarnings.fromJson(Map<String, dynamic> j)
+      : pending = mbNum(j["pending"]) ?? 0,
+        released = mbNum(j["released"]) ?? 0,
+        commissionTotal = mbNum(j["commission_total"]) ?? 0,
+        recent = mbListOf(j["recent"], MbEarningRow.fromJson);
+}

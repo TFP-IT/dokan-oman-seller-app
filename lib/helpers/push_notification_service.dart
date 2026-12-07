@@ -3,6 +3,11 @@ import 'package:active_ecommerce_seller_app/cook_habibi/screens/ch_order_chat.da
 import 'package:active_ecommerce_seller_app/cook_habibi/screens/ch_order_detail.dart';
 import 'package:active_ecommerce_seller_app/cook_habibi/screens/ch_orders.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_session.dart';
+import 'package:active_ecommerce_seller_app/meat_buddy/mb_session.dart';
+import 'package:active_ecommerce_seller_app/meat_buddy/mb_repository.dart';
+import 'package:active_ecommerce_seller_app/meat_buddy/screens/mb_farm.dart';
+import 'package:active_ecommerce_seller_app/meat_buddy/screens/mb_groups.dart';
+import 'package:active_ecommerce_seller_app/meat_buddy/screens/mb_order_detail.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_booking_detail.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_bookings.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_chat.dart';
@@ -59,6 +64,7 @@ class PushNotificationService {
           .catchError((_) {});
       ChSession.registerPush();
       HmSession.registerPush();
+      MbSession.registerPush();
     }
 
     FirebaseMessaging.onMessage.listen((event) {
@@ -73,6 +79,8 @@ class PushNotificationService {
         hmBookingsRefreshTick.value++;
       } else if (_isHmChat(event.data)) {
         _bumpHmChat(event.data);
+      } else if (_isMeatBuddy(event.data)) {
+        mbRefreshTick.value++;
       }
       _showMessage(event);
       //(Map<String, dynamic> message) async => _showMessage(message);
@@ -211,6 +219,22 @@ class PushNotificationService {
     }
   }
 
+  static bool _isMeatBuddy(Map<String, dynamic> data) =>
+      data['type'].toString().startsWith('meat_buddy_');
+
+  /// The order if the push names one, else the group, else earnings.
+  static void _openMeatBuddy(Map<String, dynamic> data) {
+    final orderId = int.tryParse('${data['order_id']}');
+    final groupId = int.tryParse('${data['group_id']}');
+    mbRefreshTick.value++;
+    OneContext().push(MaterialPageRoute(builder: (_) {
+      if (data['type'] == 'meat_buddy_payout') return const MbFarmScreen();
+      if (orderId != null) return MbOrderDetailScreen(orderId: orderId);
+      if (groupId != null) return MbGroupDetailScreen(groupId: groupId);
+      return const MbFarmScreen();
+    }));
+  }
+
   void _showMessage(RemoteMessage message) {
     //print("onMessage: $message");
 
@@ -242,6 +266,8 @@ class PushNotificationService {
                 _openCookChat(message.data);
               } else if (_isHmType(message.data)) {
                 _openHmRoute(message.data);
+              } else if (_isMeatBuddy(message.data)) {
+                _openMeatBuddy(message.data);
               } else if (message.data['item_type'] == 'order') {
                 OneContext().push(MaterialPageRoute(builder: (_) {
                   return OrderDetails(
@@ -288,6 +314,8 @@ class PushNotificationService {
       _openCookChat(data);
     } else if (_isHmType(data)) {
       _openHmRoute(data);
+    } else if (_isMeatBuddy(data)) {
+      _openMeatBuddy(data);
     } else if (data['item_type'] == 'order') {
       OneContext().push(MaterialPageRoute(builder: (_) {
         return OrderDetails(
