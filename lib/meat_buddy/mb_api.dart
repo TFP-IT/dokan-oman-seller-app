@@ -122,7 +122,10 @@ class MbApi {
           req.files.add(await http.MultipartFile.fromPath(f.key, f.value));
         }
         return http.Response.fromStream(await client.send(req));
-      }, timeout: const Duration(seconds: 90));
+      },
+          timeout: files.containsKey("video")
+              ? const Duration(minutes: 5)
+              : const Duration(seconds: 90));
 
   static Future<Map<String, dynamic>> _send(
     Future<http.Response> Function() call, {

@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Add or edit an animal with its photos and three prices.
+/// Add or edit an animal with its photos, optional details, video, and price.
 class MbOfferForm extends StatefulWidget {
   final MbOffer? existing;
 
@@ -21,6 +21,7 @@ class MbOfferForm extends StatefulWidget {
 class _MbOfferFormState extends State<MbOfferForm> {
   static const int _maxPhotos = 5;
   static const int _maxPhotoMb = 5;
+  static const int _maxVideoMb = 50;
 
   final _formKey = GlobalKey<FormState>();
   final _idempotency = MbIdempotency();
@@ -29,16 +30,27 @@ class _MbOfferFormState extends State<MbOfferForm> {
   late final List<String> _photos = [...?_old?.photos];
   final List<String> _newPhotos = [];
 
+  late String _existingVideoUrl = _old?.videoUrl ?? "";
+  String? _newVideoPath;
+  bool _removeVideo = false;
+
   late final _title = TextEditingController(text: _old?.title);
   late final _live = _number(_old?.liveWeightKg);
   late final _meat = _number(_old?.meatKg);
   late final _location = TextEditingController(text: _old?.location);
   late final _description = TextEditingController(text: _old?.description);
   late final _price = _number(_old?.price);
-  late final _deal = _number(_old?.dealPrice);
-  late final _floor = _number(_old?.floorPrice);
   late final _quantity =
       TextEditingController(text: "${_old?.quantity ?? 1}");
+
+  // Optional animal details (Task 8)
+  late final _breed = TextEditingController(text: _old?.breed);
+  late final _ageMonths =
+      TextEditingController(text: _old?.ageMonths?.toString() ?? "");
+  late String _gender =
+      (_old?.gender == "male" || _old?.gender == "female") ? _old!.gender : "";
+  late final _feedingType = TextEditingController(text: _old?.feedingType);
+  late final _healthStatus = TextEditingController(text: _old?.healthStatus);
 
   bool _saving = false;
 
@@ -52,7 +64,7 @@ class _MbOfferFormState extends State<MbOfferForm> {
   void dispose() {
     for (final c in [
       _title, _live, _meat, _location, _description, //
-      _price, _deal, _floor, _quantity,
+      _price, _quantity, _breed, _ageMonths, _feedingType, _healthStatus,
     ]) {
       c.dispose();
     }
@@ -95,6 +107,39 @@ class _MbOfferFormState extends State<MbOfferForm> {
     }
   }
 
+  Future<void> _pickVideo() async {
+    try {
+      final video = await ImagePicker().pickVideo(
+        source: ImageSource.gallery,
+        maxDuration: const Duration(minutes: 1),
+      );
+      if (video == null) return;
+      final size = await video.length();
+      if (size > _maxVideoMb * 1024 * 1024) {
+        mbToast("The video must be $_maxVideoMb MB or smaller.");
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _newVideoPath = video.path;
+        _removeVideo = false;
+      });
+    } on PlatformException {
+      mbToast("Could not open the gallery. Check the permission.");
+    }
+  }
+
+  void _clearVideo() {
+    setState(() {
+      if (_newVideoPath != null) {
+        _newVideoPath = null;
+      } else if (_existingVideoUrl.isNotEmpty) {
+        _existingVideoUrl = "";
+        _removeVideo = true;
+      }
+    });
+  }
+
   Future<void> _save() async {
     setState(() => _serverErrors = const {});
     final valid = _formKey.currentState!.validate();
@@ -106,28 +151,37 @@ class _MbOfferFormState extends State<MbOfferForm> {
       mbToast("Please check the fields marked in red.");
       return;
     }
+    final price = _price.text.trim();
     final fields = {
       "animal_title": _title.text.trim(),
       "live_weight_kg": _live.text.trim(),
       "meat_kg": _meat.text.trim(),
       "location": _location.text.trim(),
       "description": _description.text.trim(),
-      "price_omr": _price.text.trim(),
-      "deal_price": _deal.text.trim(),
-      "floor_price": _floor.text.trim(),
+      "price_omr": price,
+      "deal_price": price,
+      "floor_price": price,
       "quantity": _quantity.text.trim(),
+      "breed": _breed.text.trim(),
+      "age_months": _ageMonths.text.trim(),
+      "gender": _gender,
+      "feeding_type": _feedingType.text.trim(),
+      "health_status": _healthStatus.text.trim(),
     };
     final removed = [...?_old?.photos.where((p) => !_photos.contains(p))];
+    final shouldRemoveVideo = _removeVideo && _newVideoPath == null;
 
     setState(() => _saving = true);
     try {
       await _idempotency.run(
-          "$fields $_newPhotos $removed",
+          "$fields $_newPhotos $removed $_newVideoPath $shouldRemoveVideo",
           (key) => MbRepository.saveOffer(
               id: _old?.id,
               fields: fields,
               newPhotos: _newPhotos,
               removedPhotos: removed,
+              newVideo: _newVideoPath,
+              removeVideo: shouldRemoveVideo,
               key: key));
       mbRefreshTick.value++;
       mbToast(_old == null ? "Your animal is for sale." : "Saved.");
@@ -184,33 +238,70 @@ class _MbOfferFormState extends State<MbOfferForm> {
                   _field("description", _description, "Description (optional)",
                       max: 500, lines: 3, required: false),
                   const SizedBox(height: 12),
-                  Text("Prices for the whole animal", style: mbTitle),
+                  Text("Price for the whole animal", style: mbTitle),
                   const SizedBox(height: 4),
                   Text(
-                      "Groups send you price offers and Dokan answers for you, day and night, using these prices. Customers see only the asking price.",
+                      "Groups vote on this price. If a group chooses you, its leader may bargain with you in the chat. You decide the final price.",
                       style: mbText(13, color: MbColors.muted, height: 1.4)),
                   const SizedBox(height: 12),
                   _numberField("price_omr", _price, "Asking price (OMR)"),
-                  _numberField("deal_price", _deal, "Deal price (OMR)",
-                      help: "Any offer at or above this is accepted at once.",
-                      check: (v) => v > (_value(_price) ?? v)
-                          ? "Not more than the asking price"
-                          : null),
-                  _numberField("floor_price", _floor, "Floor price (OMR)",
-                      help: "You never sell below this.",
-                      check: (v) => v > (_value(_deal) ?? v)
-                          ? "Not more than the deal price"
-                          : null),
-                  ListenableBuilder(
-                    listenable: Listenable.merge([_price, _deal, _floor]),
-                    builder: (_, __) => _preview(),
-                  ),
                   if (_old != null && _old.liveGroups > 0) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 4),
                     Text(
-                        "This animal is in ${mbCount(_old.liveGroups, "live group")}. New prices count from the next offer; a price already given to a group never goes up.",
+                        "A new price counts only for groups that fill up from now on.",
                         style: mbText(13, color: MbColors.muted, height: 1.4)),
                   ],
+                  const SizedBox(height: 20),
+                  Text("Animal details (optional)", style: mbTitle),
+                  const SizedBox(height: 4),
+                  Text(
+                      "Customers see these details on the animal page before voting.",
+                      style: mbText(13, color: MbColors.muted, height: 1.4)),
+                  const SizedBox(height: 12),
+                  _field("breed", _breed, "Breed, e.g. Dhofari",
+                      max: 100, required: false),
+                  _pair(
+                    _field(
+                      "age_months",
+                      _ageMonths,
+                      "Age (months)",
+                      required: false,
+                      keyboard: TextInputType.number,
+                      format: FilteringTextInputFormatter.allow(
+                          RegExp(r'^\d{0,3}')),
+                      check: (text) {
+                        final v = int.tryParse(text);
+                        if (v == null || v < 1 || v > 600) {
+                          return "1 to 600";
+                        }
+                        return null;
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _gender,
+                        decoration: _decoration("Gender"),
+                        style: mbText(16),
+                        items: const [
+                          DropdownMenuItem(value: "", child: Text("Not set")),
+                          DropdownMenuItem(value: "male", child: Text("Male")),
+                          DropdownMenuItem(
+                              value: "female", child: Text("Female")),
+                        ],
+                        onChanged: (v) => setState(() => _gender = v ?? ""),
+                        validator: (_) => _serverErrors["gender"],
+                      ),
+                    ),
+                  ),
+                  _field(
+                      "feeding_type", _feedingType, "Feed, e.g. Grass-fed",
+                      max: 100, required: false),
+                  _field("health_status", _healthStatus,
+                      "Health, e.g. Vet checked, vaccinated",
+                      max: 255, required: false),
+                  const SizedBox(height: 6),
+                  _videoSection(),
                   const SizedBox(height: 24),
                   MbButton(
                       label: _old == null ? "Put on sale" : "Save",
@@ -222,6 +313,65 @@ class _MbOfferFormState extends State<MbOfferForm> {
           ),
         ),
       );
+
+  Widget _videoSection() {
+    final hasNew = _newVideoPath != null;
+    final hasSaved = !hasNew && _existingVideoUrl.isNotEmpty;
+    final hasAny = hasNew || hasSaved;
+    final fileName = hasNew
+        ? _newVideoPath!.split(Platform.pathSeparator).last
+        : "Saved video attached";
+
+    return MbCard(
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: MbColors.primaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              hasAny ? Icons.videocam_rounded : Icons.video_call_outlined,
+              color: MbColors.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("Video (optional)", style: mbText(14.5, weight: FontWeight.w700)),
+                Text(
+                  hasAny
+                      ? fileName
+                      : "MP4, MOV, WebM or 3GP, up to $_maxVideoMb MB",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: mbMuted,
+                ),
+                if (_serverErrors["video"] != null)
+                  Text(_serverErrors["video"]!,
+                      style: mbText(12, color: MbColors.error)),
+              ],
+            ),
+          ),
+          if (hasAny)
+            IconButton(
+              tooltip: "Remove video",
+              onPressed: _saving ? null : _clearVideo,
+              icon: const Icon(Icons.delete_outline_rounded,
+                  color: MbColors.error),
+            ),
+          TextButton(
+            onPressed: _saving ? null : _pickVideo,
+            child: Text(hasAny ? "Replace" : "Add"),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _photoRow() {
     Widget tile(Widget image, VoidCallback remove) => Stack(children: [
@@ -274,44 +424,6 @@ class _MbOfferFormState extends State<MbOfferForm> {
           ),
         ),
     ]);
-  }
-
-  /// What the server would answer to a first offer, from the typed prices.
-  Widget _preview() {
-    final price = _value(_price), deal = _value(_deal), floor = _value(_floor);
-    if (price == null ||
-        deal == null ||
-        floor == null ||
-        floor <= 0 ||
-        floor > deal ||
-        deal > price) {
-      return const SizedBox.shrink();
-    }
-    final offers = {
-      for (final cut in [0.04, 0.08, 0.15]) (price * (1 - cut)).roundToDouble()
-    }.where((o) => o > 0 && o < price);
-    return MbCard(
-      color: MbColors.emeraldTint,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text("If a group's first offer is",
-              style: mbText(14, weight: FontWeight.w700)),
-          for (final offer in offers)
-            Builder(builder: (_) {
-              final a = mbAnswerOffer(
-                  offer: offer, current: price, deal: deal, floor: floor);
-              return MbRow(
-                  mbMoney(offer),
-                  switch (a.reply) {
-                    "accepted" => "You accept",
-                    "counter" => "You answer ${mbMoney(a.price)}",
-                    _ => "Too low, you answer ${mbMoney(a.price)}",
-                  });
-            }),
-        ],
-      ),
-    );
   }
 
   Widget _pair(Widget a, Widget b) => Row(

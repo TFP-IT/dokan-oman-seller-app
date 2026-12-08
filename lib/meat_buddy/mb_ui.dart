@@ -44,8 +44,11 @@ String mbErrorText(Object e) => e is MbApiException
     ? e.message
     : "Something went wrong. Please try again.";
 
-void mbToast(String msg) =>
+void mbToast(String msg) {
+  try {
     ToastComponent.showDialog(msg, gravity: Toast.center, duration: 3);
+  } catch (_) {}
+}
 
 TextStyle mbText(double size,
         {FontWeight weight = FontWeight.w400,

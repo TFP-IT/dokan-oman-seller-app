@@ -1,11 +1,12 @@
 import 'package:active_ecommerce_seller_app/meat_buddy/mb_models.dart';
 import 'package:active_ecommerce_seller_app/meat_buddy/mb_repository.dart';
 import 'package:active_ecommerce_seller_app/meat_buddy/mb_ui.dart';
+import 'package:active_ecommerce_seller_app/meat_buddy/screens/mb_group_chat.dart';
 import 'package:active_ecommerce_seller_app/meat_buddy/screens/mb_order_detail.dart';
 import 'package:flutter/material.dart';
 
-/// Customer groups the vendor's animals are in. Read only: the server
-/// bargains for the vendor.
+/// Customer groups the vendor's animals are in. When a group chooses this
+/// vendor, bargaining happens live in the group chat.
 class MbGroupsScreen extends StatelessWidget {
   const MbGroupsScreen({super.key});
 
@@ -34,9 +35,11 @@ class MbGroupsScreen extends StatelessWidget {
       "rejected" => ("Rejected by the group", MbTone.bad),
       "removed" => ("Your animal left", MbTone.quiet),
       "cancelled" => ("Group cancelled", MbTone.quiet),
-      _ => g.status == "voting"
-          ? ("Voting", MbTone.info)
-          : ("Bargaining", MbTone.wait),
+      _ => g.mustAnswer
+          ? ("Answer the final offer", MbTone.bad)
+          : g.isBargaining
+              ? ("The group chose you", MbTone.good)
+              : ("Voting", MbTone.info),
     };
 
 class MbGroupCard extends StatelessWidget {
@@ -49,11 +52,12 @@ class MbGroupCard extends StatelessWidget {
     final (label, tone) = mbGroupState(g);
     final left = mbTimeLeft(g.deadline);
     final facts = [
-      if (g.isPending) "Price rank ${g.rank} of ${g.candidatesCount}",
+      if (g.isPending && !g.isChosen)
+        "Price rank ${g.rank} of ${g.candidatesCount}",
       if (g.isPending && g.status == "voting")
         "${g.myVotes} of ${mbCount(g.votesCast, "vote")} for you",
-      if (g.isPending && g.status == "bargaining")
-        "Round ${g.roundsUsed} of ${g.bargainRounds}",
+      if (g.mustAnswer && g.finalOffer != null)
+        "Final offer ${mbMoney(g.finalOffer)}",
       if (g.isWon && g.status == "paying")
         "${g.paidCount} of ${g.membersCount} have paid",
       if (g.result == "lost" && g.winnerPrice != null)
@@ -134,27 +138,26 @@ class MbGroupDetailScreen extends StatelessWidget {
             load: () => MbRepository.group(groupId), builder: _body),
       );
 
-  static String _explain(MbGroup g) => switch (g.result) {
-        "won" => g.status == "paying"
-            ? "The group chose you. The order starts when everyone has paid."
-            : "Everyone paid and the order is yours.",
-        "lost" => "The group bought from another vendor.",
-        "rejected" =>
-          "The group chose you, then its leader picked another vendor instead.",
-        "removed" =>
-          "Your animal was hidden or sold out before the group decided.",
-        "cancelled" => "The group was cancelled before an order was placed.",
-        _ => g.status == "voting"
-            ? "Members are voting on the vendors' prices."
-            : "The group is sending offers. Dokan answers for you with your deal and floor prices.",
-      };
-
-  static String _reply(MbRound r) => switch (r.reply) {
-        "accepted" => "You accepted ${mbMoney(r.price)}",
-        "unchanged" => "Already accepted ${mbMoney(r.price)}",
-        "too_low" => "Too low, you answered ${mbMoney(r.price)}",
-        _ => "You answered ${mbMoney(r.price)}",
-      };
+  static String _explain(MbGroup g) {
+    if (g.mustAnswer) {
+      return "The group sent a final offer. Accept or decline it in the chat.";
+    }
+    if (g.isBargaining) {
+      return "The group chose you. Agree on a price in the chat. Reply within 24 hours or you may be removed.";
+    }
+    return switch (g.result) {
+      "won" => g.status == "paying"
+          ? "You agreed on a price. The order starts when everyone has paid."
+          : "Everyone paid and the order is yours.",
+      "lost" => "The group bought from another vendor.",
+      "rejected" =>
+        "The group chose you but did not agree on a price, so it moved on to another vendor.",
+      "removed" =>
+        "Your animal was hidden or sold out before the group decided.",
+      "cancelled" => "The group was cancelled before an order was placed.",
+      _ => "Members are voting on the vendors.",
+    };
+  }
 
   Widget _body(BuildContext context, MbGroup g) {
     final (label, tone) = mbGroupState(g);
@@ -163,6 +166,17 @@ class MbGroupDetailScreen extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
+        if (g.canChat) ...[
+          MbButton(
+            label: "Open chat",
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => MbGroupChatScreen(groupId: g.id)),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         MbCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,6 +191,23 @@ class MbGroupDetailScreen extends StatelessWidget {
               const SizedBox(height: 10),
               Text(_explain(g),
                   style: mbText(14, color: MbColors.muted, height: 1.4)),
+              if (g.mustAnswer && g.finalOffer != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: MbColors.accentTint,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    "Final offer: ${mbMoney(g.finalOffer)}",
+                    style: mbText(15,
+                        weight: FontWeight.w700, color: MbColors.ink),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -214,7 +245,7 @@ class MbGroupDetailScreen extends StatelessWidget {
                 MbRow("Group wants", mbKg(g.targetMeatKg!)),
               MbRow("Group",
                   "${mbCount(g.membersCount, "member")}, ${mbCount(g.totalShares, "share")}"),
-              if (g.isPending) ...[
+              if (g.isPending && !g.isChosen) ...[
                 MbRow("Your price rank", "${g.rank} of ${g.candidatesCount}"),
                 if (g.lowestPrice != null)
                   MbRow("Lowest price now", mbMoney(g.lowestPrice)),
@@ -225,24 +256,6 @@ class MbGroupDetailScreen extends StatelessWidget {
                 MbRow("Votes for you", "${g.myVotes} of ${g.votesCast}"),
               if (g.isWon && g.status == "paying")
                 MbRow("Paid", "${g.paidCount} of ${g.membersCount} members"),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        MbCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text("Bargaining", style: mbTitle),
-              if (g.rounds.isEmpty)
-                Text("No offers yet.", style: mbMuted)
-              else
-                for (final r in g.rounds) ...[
-                  const SizedBox(height: 10),
-                  Text("Round ${r.round}: group offered ${mbMoney(r.offer)}",
-                      style: mbMuted),
-                  Text(_reply(r), style: mbText(15, weight: FontWeight.w600)),
-                ],
             ],
           ),
         ),

@@ -114,9 +114,14 @@ class _OfferCardState extends State<_OfferCard> {
                   const SizedBox(height: 4),
                   Text(mbMoney(o.price),
                       style: mbText(17, weight: FontWeight.w700)),
-                  Text(
-                      "Deal ${mbPlain(o.dealPrice)}, floor ${mbPlain(o.floorPrice)} (only you see these)",
-                      style: mbText(12, color: MbColors.muted)),
+                  if (o.breed.isNotEmpty || o.feedingType.isNotEmpty)
+                    Text(
+                      [
+                        if (o.breed.isNotEmpty) o.breed,
+                        if (o.feedingType.isNotEmpty) o.feedingType,
+                      ].join(" · "),
+                      style: mbText(12, color: MbColors.muted),
+                    ),
                   const SizedBox(height: 8),
                   Wrap(spacing: 6, runSpacing: 6, children: [
                     MbPill("${o.available} of ${o.quantity} left",
@@ -124,6 +129,8 @@ class _OfferCardState extends State<_OfferCard> {
                     if (o.liveGroups > 0)
                       MbPill("In ${mbCount(o.liveGroups, "live group")}",
                           MbTone.info),
+                    if (o.videoUrl.isNotEmpty)
+                      const MbPill("Video", MbTone.info),
                   ]),
                 ],
               ),

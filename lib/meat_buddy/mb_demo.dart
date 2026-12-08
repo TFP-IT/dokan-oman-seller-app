@@ -11,8 +11,17 @@ http.Client mbDemoClient() {
   String at(int hours) => now.add(Duration(hours: hours)).toIso8601String();
   const img = "https://dokan.om/assets/img/meat_buddy";
 
-  Map<String, dynamic> offer(int id, String title, String photo, num live, num meat, List<num> prices, int quantity,
-          {int reserved = 0, int groups = 0, bool hidden = false}) =>
+  Map<String, dynamic> offer(int id, String title, String photo, num live,
+          num meat, List<num> prices, int quantity,
+          {int reserved = 0,
+          int groups = 0,
+          bool hidden = false,
+          String? breed,
+          int? ageMonths,
+          String? gender,
+          String? feedingType,
+          String? healthStatus,
+          String? videoUrl}) =>
       {
         "id": id,
         "animal_title": title,
@@ -22,8 +31,8 @@ http.Client mbDemoClient() {
         "location": "Nizwa, Ad Dakhiliyah",
         "description": "Grass-fed, vet checked.",
         "price_omr": prices[0],
-        "deal_price": prices[1],
-        "floor_price": prices[2],
+        "deal_price": prices[0],
+        "floor_price": prices[0],
         "quantity": quantity,
         "reserved": reserved,
         "available": quantity - reserved,
@@ -33,17 +42,27 @@ http.Client mbDemoClient() {
                 ? "sold_out"
                 : "active",
         "live_groups": groups,
+        "breed": breed,
+        "age_months": ageMonths,
+        "gender": gender,
+        "feeding_type": feedingType,
+        "health_status": healthStatus,
+        "video_url": videoUrl,
       };
 
   final offers = [
-    offer(3, "Dhofari Cow", "cow.jpg", 300, 150, [490, 465, 440], 3,
-        reserved: 1, groups: 2),
-    offer(4, "Mountain Goat", "sheep.jpg", 38, 19, [92, 88, 82], 6,
-        groups: 1),
-    offer(5, "Young Camel", "camel.jpg", 380, 210, [680, 650, 620], 1,
-        reserved: 1),
-    offer(6, "Batinah Bull", "cow_2.jpg", 310, 175, [520, 500, 480], 2,
-        hidden: true),
+    offer(3, "Dhofari Cow", "cow.jpg", 300, 150, [490], 3,
+        reserved: 1,
+        groups: 2,
+        breed: "Dhofari",
+        ageMonths: 24,
+        gender: "female",
+        feedingType: "Grass-fed",
+        healthStatus: "Vet checked, vaccinated"),
+    offer(4, "Mountain Goat", "sheep.jpg", 38, 19, [92], 6,
+        groups: 1, breed: "Jabal Akhdar", ageMonths: 14, gender: "male"),
+    offer(5, "Young Camel", "camel.jpg", 380, 210, [680], 1, reserved: 1),
+    offer(6, "Batinah Bull", "cow_2.jpg", 310, 175, [520], 2, hidden: true),
   ];
 
   Map<String, dynamic> ref(int id) {
@@ -74,8 +93,6 @@ http.Client mbDemoClient() {
         "rank": 2,
         "candidates_count": 12,
         "lowest_price": 450,
-        "rounds_used": 3,
-        "bargain_rounds": 3,
         "my_votes": 0,
         "votes_cast": 0,
         "result": result,
@@ -83,27 +100,29 @@ http.Client mbDemoClient() {
         "winner_price": null,
         "paid_count": null,
         "order_id": null,
-        "rounds": [
-          {"round": 1, "offer": 400, "reply": "too_low", "price": 478},
-          {"round": 2, "offer": 440, "reply": "counter", "price": 459},
-          {"round": 3, "offer": 455, "reply": "counter", "price": 457},
-        ],
+        "is_chosen": false,
+        "final_offer": null,
+        "final_offer_status": null,
+        "rounds": const [],
         ...more,
       };
 
   final groups = [
-    group(1, "Eid share, family of 7", 3, "voting", "pending", 490, 457,
+    group(1, "Eid share, family of 7", 3, "voting", "pending", 490, 490,
         {"deadline": at(13), "my_votes": 2, "votes_cast": 4}),
-    group(2, "Office lunch group", 3, "bargaining", "pending", 490, 478, {
+    group(2, "Office lunch group", 3, "bargaining", "pending", 490, 490, {
       "deadline": at(20),
-      "rank": 5,
-      "rounds_used": 1,
-      "rounds": [
-        {"round": 1, "offer": 400, "reply": "too_low", "price": 478},
-      ],
+      "is_chosen": true,
+      "final_offer": 450,
+      "final_offer_status": "pending",
+      "my_votes": 4,
+      "votes_cast": 5,
     }),
     group(3, "Al Khuwair neighbours", 5, "paying", "won", 680, 660, {
       "deadline": at(6),
+      "is_chosen": true,
+      "final_offer": 660,
+      "final_offer_status": "accepted",
       "final_price": 660,
       "paid_count": 3,
       "accepted": true,
@@ -111,16 +130,81 @@ http.Client mbDemoClient() {
       "lowest_price": 660,
       "my_votes": 4,
       "votes_cast": 5,
-      "rounds_used": 1,
-      "rounds": [
-        {"round": 1, "offer": 660, "reply": "accepted", "price": 660},
-      ],
     }),
-    group(4, "Ramadan family share", 3, "ordered", "won", 490, 457,
-        {"final_price": 457, "order_id": 88, "my_votes": 4, "votes_cast": 5}),
-    group(5, "Seeb friends", 3, "ordered", "lost", 490, 457,
+    group(4, "Ramadan family share", 3, "ordered", "won", 490, 457, {
+      "is_chosen": true,
+      "final_offer": 457,
+      "final_offer_status": "accepted",
+      "final_price": 457,
+      "order_id": 88,
+      "my_votes": 4,
+      "votes_cast": 5,
+    }),
+    group(5, "Seeb friends", 3, "ordered", "lost", 490, 490,
         {"winner_price": 430, "my_votes": 1, "votes_cast": 5}),
   ];
+
+  var nextMsgId = 5540;
+  final messagesByGroup = <int, List<Map<String, dynamic>>>{
+    2: [
+      {
+        "id": 5530,
+        "type": "winner",
+        "name": "",
+        "is_me": false,
+        "text": "The group chose your Dhofari Cow. Agree on a final price here.",
+        "amount": null,
+        "created_at": at(-3),
+      },
+      {
+        "id": 5531,
+        "type": "offer",
+        "name": "Yousuf B.",
+        "is_me": false,
+        "text": "Can you do 430 OMR for our 7-share group?",
+        "amount": 430,
+        "created_at": at(-2),
+      },
+      {
+        "id": 5532,
+        "type": "vendor",
+        "name": "Nizwa Livestock",
+        "is_me": true,
+        "text": "I can go down to 450 OMR, fresh and vet checked.",
+        "amount": null,
+        "created_at": at(-1),
+      },
+      {
+        "id": 5533,
+        "type": "final_offer",
+        "name": "Yousuf B.",
+        "is_me": false,
+        "text": "Final offer: 450 OMR",
+        "amount": 450,
+        "created_at": at(-1),
+      },
+    ],
+    3: [
+      {
+        "id": 5501,
+        "type": "winner",
+        "name": "",
+        "is_me": false,
+        "text": "The group chose your Young Camel.",
+        "amount": null,
+        "created_at": at(-10),
+      },
+      {
+        "id": 5502,
+        "type": "deal",
+        "name": "",
+        "is_me": false,
+        "text": "Price agreed at 660 OMR. Members are paying now.",
+        "amount": 660,
+        "created_at": at(-8),
+      },
+    ],
+  };
 
   const next = {
     "placed": ["confirmed", "cancel"],
@@ -243,7 +327,62 @@ http.Client mbDemoClient() {
         }
         return o;
       case "groups":
-        if (id != null) return groups.firstWhere((g) => g["id"] == id);
+        if (id != null) {
+          final g = groups.firstWhere((g) => g["id"] == id);
+          final msgs = messagesByGroup.putIfAbsent(id, () => []);
+          if (path.last == "messages") {
+            if (req.method == "POST") {
+              final msg = {
+                "id": ++nextMsgId,
+                "type": "vendor",
+                "name": "Nizwa Livestock",
+                "is_me": true,
+                "text": json["text"] ?? "",
+                "amount": null,
+                "created_at": at(0),
+              };
+              msgs.add(msg);
+              return msg;
+            }
+            final afterId = int.tryParse(q["after_id"] ?? "0") ?? 0;
+            return msgs.where((m) => (m["id"] as int) > afterId).toList();
+          }
+          if (path.last == "accept") {
+            final amount = json["amount"] ?? g["final_offer"];
+            g["status"] = "paying";
+            g["result"] = "won";
+            g["final_offer_status"] = "accepted";
+            g["final_price"] = amount;
+            g["my_price"] = amount;
+            g["accepted"] = true;
+            g["paid_count"] = 0;
+            msgs.add({
+              "id": ++nextMsgId,
+              "type": "deal",
+              "name": "",
+              "is_me": false,
+              "text": "Price agreed at $amount OMR. Members can pay now.",
+              "amount": amount,
+              "created_at": at(0),
+            });
+            return g;
+          }
+          if (path.last == "decline") {
+            final amount = json["amount"] ?? g["final_offer"];
+            g["final_offer_status"] = "declined";
+            msgs.add({
+              "id": ++nextMsgId,
+              "type": "vendor",
+              "name": "Nizwa Livestock",
+              "is_me": true,
+              "text": "Declined $amount OMR",
+              "amount": null,
+              "created_at": at(0),
+            });
+            return g;
+          }
+          return g;
+        }
         return groups.where((g) {
           final r = g["result"];
           return switch (q["tab"]) {

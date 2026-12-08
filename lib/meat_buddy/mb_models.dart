@@ -15,24 +15,6 @@ bool mbBool(dynamic v) => v == true || v == 1 || v == "1";
 /// Server times are UTC; the app shows local time.
 DateTime? mbDate(dynamic v) => DateTime.tryParse(mbStr(v))?.toLocal();
 
-/// How the server answers one group offer on the vendor's behalf. Same rules
-/// as the backend; here only to show the vendor what their prices will do.
-({String reply, double price}) mbAnswerOffer({
-  required double offer,
-  required double current,
-  required double deal,
-  required double floor,
-}) {
-  if (offer >= current) return (reply: "accepted", price: current);
-  if (offer >= deal) return (reply: "accepted", price: offer);
-  final from = offer >= floor ? offer : deal;
-  final price = ((from + current) / 2).ceilToDouble();
-  return (
-    reply: offer >= floor ? "counter" : "too_low",
-    price: price < current ? price : current,
-  );
-}
-
 class MbApplication {
   /// not_applied | pending | approved | rejected
   final String status;
@@ -86,8 +68,7 @@ class MbDashboard {
         recentResults = mbListOf(j["recent_results"], MbGroup.fromJson);
 }
 
-/// An animal the vendor sells whole. [dealPrice] and [floorPrice] are secret:
-/// show them only on this vendor's own animal screens.
+/// An animal the vendor sells whole.
 class MbOffer {
   final int id;
   final String title;
@@ -97,8 +78,6 @@ class MbOffer {
   final String location;
   final String description;
   final double price;
-  final double dealPrice;
-  final double floorPrice;
   final int quantity;
   final int reserved;
   final int available;
@@ -106,6 +85,14 @@ class MbOffer {
   /// active | hidden | sold_out
   final String status;
   final int liveGroups;
+
+  // Optional animal details (shown on the customer animal page before voting)
+  final String breed;
+  final int? ageMonths;
+  final String gender;
+  final String feedingType;
+  final String healthStatus;
+  final String videoUrl;
 
   MbOffer.fromJson(Map<String, dynamic> j)
       : id = mbInt(j["id"]),
@@ -118,13 +105,17 @@ class MbOffer {
         location = mbStr(j["location"]),
         description = mbStr(j["description"]),
         price = mbNum(j["price_omr"]) ?? 0,
-        dealPrice = mbNum(j["deal_price"]) ?? mbNum(j["price_omr"]) ?? 0,
-        floorPrice = mbNum(j["floor_price"]) ?? mbNum(j["price_omr"]) ?? 0,
         quantity = mbInt(j["quantity"]),
         reserved = mbInt(j["reserved"]),
         available = mbInt(j["available"]),
         status = mbStr(j["status"]),
-        liveGroups = mbInt(j["live_groups"]);
+        liveGroups = mbInt(j["live_groups"]),
+        breed = mbStr(j["breed"]),
+        ageMonths = mbNum(j["age_months"])?.toInt(),
+        gender = mbStr(j["gender"]),
+        feedingType = mbStr(j["feeding_type"]),
+        healthStatus = mbStr(j["health_status"]),
+        videoUrl = mbStr(j["video_url"]);
 
   bool get isHidden => status == "hidden";
   String get photoUrl => photos.isEmpty ? "" : photos.first;
@@ -144,19 +135,24 @@ class MbOfferRef {
         meatKg = mbNum(j["meat_kg"]) ?? 0;
 }
 
-class MbRound {
-  final int round;
-  final double offer;
+/// A message in a chosen group's chat.
+class MbChatMessage {
+  final int id;
+  final String type;
+  final String name;
+  final bool isMe;
+  final String text;
+  final double? amount;
+  final DateTime? createdAt;
 
-  /// accepted | counter | too_low | unchanged
-  final String reply;
-  final double price;
-
-  MbRound.fromJson(Map<String, dynamic> j)
-      : round = mbInt(j["round"]),
-        offer = mbNum(j["offer"]) ?? 0,
-        reply = mbStr(j["reply"]),
-        price = mbNum(j["price"]) ?? 0;
+  MbChatMessage.fromJson(Map<String, dynamic> j)
+      : id = mbInt(j["id"]),
+        type = mbStr(j["type"]),
+        name = mbStr(j["name"]),
+        isMe = mbBool(j["is_me"]),
+        text = mbStr(j["text"]),
+        amount = mbNum(j["amount"]),
+        createdAt = mbDate(j["created_at"]);
 }
 
 /// One of the vendor's animals taking part in one customer group. A group
@@ -178,8 +174,6 @@ class MbGroup {
   final int rank;
   final int candidatesCount;
   final double? lowestPrice;
-  final int roundsUsed;
-  final int bargainRounds;
   final int myVotes;
   final int votesCast;
 
@@ -189,7 +183,13 @@ class MbGroup {
   final double? winnerPrice;
   final int paidCount;
   final int? orderId;
-  final List<MbRound> rounds;
+
+  /// Vote-first flow fields
+  final bool isChosen;
+  final double? finalOffer;
+
+  /// "" | pending | accepted | declined
+  final String finalOfferStatus;
 
   MbGroup.fromJson(Map<String, dynamic> j)
       : id = mbInt(j["id"]),
@@ -206,8 +206,6 @@ class MbGroup {
         rank = mbInt(j["rank"]),
         candidatesCount = mbInt(j["candidates_count"]),
         lowestPrice = mbNum(j["lowest_price"]),
-        roundsUsed = mbInt(j["rounds_used"]),
-        bargainRounds = mbInt(j["bargain_rounds"]),
         myVotes = mbInt(j["my_votes"]),
         votesCast = mbInt(j["votes_cast"]),
         result = mbStr(j["result"]),
@@ -215,10 +213,16 @@ class MbGroup {
         winnerPrice = mbNum(j["winner_price"]),
         paidCount = mbInt(j["paid_count"]),
         orderId = mbNum(j["order_id"])?.toInt(),
-        rounds = mbListOf(j["rounds"], MbRound.fromJson);
+        isChosen = mbBool(j["is_chosen"]),
+        finalOffer = mbNum(j["final_offer"]),
+        finalOfferStatus = mbStr(j["final_offer_status"]);
 
   bool get isPending => result == "pending";
   bool get isWon => result == "won";
+  bool get isBargaining => isChosen && status == "bargaining";
+  bool get mustAnswer => isBargaining && finalOfferStatus == "pending";
+  bool get canChat =>
+      isChosen && const ["bargaining", "paying", "ordered"].contains(status);
 }
 
 class MbOrderMember {

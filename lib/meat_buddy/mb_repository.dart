@@ -55,6 +55,8 @@ class MbRepository {
     required Map<String, String> fields,
     required List<String> newPhotos,
     required List<String> removedPhotos,
+    String? newVideo,
+    bool removeVideo = false,
     required String key,
   }) =>
       MbApi.multipart(id == null ? "offers" : "offers/$id",
@@ -62,9 +64,11 @@ class MbRepository {
             ...fields,
             for (final (i, url) in removedPhotos.indexed)
               "remove_photos[$i]": url,
+            if (removeVideo) "remove_video": "1",
           },
           files: {
             for (final (i, path) in newPhotos.indexed) "photos[$i]": path,
+            if (newVideo != null) "video": newVideo,
           },
           key: key);
 
@@ -81,6 +85,21 @@ class MbRepository {
 
   static Future<MbGroup> group(int id) async =>
       MbGroup.fromJson(_data(await MbApi.get("groups/$id")));
+
+  static Future<List<MbChatMessage>> groupMessages(int id,
+          {int afterId = 0}) async =>
+      mbListOf(
+          (await MbApi.get("groups/$id/messages",
+              query: {"after_id": "$afterId"}))["data"],
+          MbChatMessage.fromJson);
+
+  static Future<void> sendGroupMessage(int id, String text, String key) =>
+      MbApi.post("groups/$id/messages", body: {"text": text}, key: key);
+
+  static Future<void> answerFinalOffer(
+          int id, double amount, bool accept, String key) =>
+      MbApi.post("groups/$id/final-offer/${accept ? "accept" : "decline"}",
+          body: {"amount": amount}, key: key);
 
   // ---- orders
 
