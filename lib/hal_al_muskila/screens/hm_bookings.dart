@@ -131,15 +131,37 @@ class _BookingListState extends State<_BookingList>
     await _fetch();
   }
 
+  static bool _isScheduledBooking(HmBooking b) {
+    if (b.status == "scheduled") return true;
+    final dateText = b.scheduledDateText.trim().toLowerCase();
+    return b.step == 0 &&
+        dateText.isNotEmpty &&
+        dateText != "now" &&
+        !dateText.startsWith("now ") &&
+        !dateText.startsWith("now·");
+  }
+
   Future<void> _fetch({bool reset = false}) async {
     setState(() => _loading = true);
     try {
       final p = await _repo.bookings(tab: widget.tab, page: _page);
+      var items = p.items;
+      var hasMore = p.hasMore;
+
+      // Fallback when backend mixes scheduled bookings into `tab=active`
+      if (widget.tab == "scheduled" && _page == 1 && items.isEmpty) {
+        final activePage = await _repo.bookings(tab: "active", page: 1);
+        items = activePage.items.where(_isScheduledBooking).toList();
+        hasMore = false;
+      } else if (widget.tab == "active") {
+        items = items.where((b) => !_isScheduledBooking(b)).toList();
+      }
+
       if (!mounted) return;
       setState(() {
         if (reset) _items.clear();
-        _items.addAll(p.items);
-        _hasMore = p.hasMore;
+        _items.addAll(items);
+        _hasMore = hasMore;
       });
     } catch (e) {
       if (mounted) setState(() => _error = e);
