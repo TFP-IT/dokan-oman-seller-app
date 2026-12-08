@@ -41,6 +41,7 @@ possible, and a vendor who stays silent for 24 hours is removed from the group.
 | 5 | Show groups waiting for an answer on Home | `screens/mb_home.dart` |
 | 6 | Remove deal price, floor price and rounds | `screens/mb_offer_form.dart`, `screens/mb_offers.dart`, `screens/mb_groups.dart` |
 | 7 | Update demo data and tests | `mb_demo.dart`, `test/meat_buddy_test.dart` |
+| 8 | Add breed, age, gender, feed, health and a video to the animal form (section 6) | `screens/mb_offer_form.dart`, `mb_models.dart`, `mb_repository.dart`, `mb_api.dart` |
 
 ## 3. API
 
@@ -290,11 +291,41 @@ You need two customer accounts and two approved vendors, each with one animal.
 9. Tap Accept twice quickly, or with bad internet: only one deal.
 10. Add and edit an animal without the deal and floor fields: it saves.
 
-## 6. Later: more animal details (needs backend work first)
+## 6. Task 8: more animal details and a video
 
-Customers now open an animal's page before voting. It can show breed, age, gender, feed,
-health and a video, but `POST /offers` does not accept these yet. **Do not build this until
-the backend adds them.** Planned names: `breed`, `age_months`, `gender` (`male` / `female`),
-`feeding_type`, `health_status`, and a video.
+Customers open an animal's page before voting. It shows these when the vendor filled them in.
 
-For now, tell vendors to add several good photos and a full description. Both show on that page.
+**Backend:** done in `dokan-oman-web`. It must be deployed before you test this. No migration is needed for it.
+
+`POST /offers` and `POST /offers/{id}` (multipart, as today) also accept the following. All are optional:
+
+| Field | Rule | Form input |
+|---|---|---|
+| `breed` | up to 100 characters | text, e.g. "Dhofari" |
+| `age_months` | whole number, 1 to 600 | number, "Age (months)" |
+| `gender` | `male` or `female` | dropdown: Not set, Male, Female |
+| `feeding_type` | up to 100 characters | text, e.g. "Grass-fed" |
+| `health_status` | up to 255 characters | text, e.g. "Vet checked, vaccinated" |
+| `video` | one **file**: MP4, MOV, WebM or 3GP, up to 50 MB | video picker |
+| `remove_video` | `1` removes the saved video | remove button |
+
+- A field you **do not send** keeps its saved value. A field sent **empty** is cleared. So
+  always send the five text fields, and send `video` or `remove_video` only when the vendor
+  changed the video. A new `video` replaces the old one.
+- The offer object returns the same five fields and `video_url`. Each is `null` when not set.
+- Errors come as 422 with `errors.<field>`, like the other fields.
+
+What to change:
+
+- `mb_models.dart`, `MbOffer`: add `breed`, `ageMonths`, `gender`, `feedingType`, `healthStatus`, `videoUrl`.
+- `mb_repository.dart`, `saveOffer`: add `String? newVideo` and `bool removeVideo`. Put
+  `"video": newVideo` in `files` and `"remove_video": "1"` in `fields`.
+- `mb_offer_form.dart`: add an "Animal details (optional)" section. Pick the video with
+  `ImagePicker().pickVideo(source: ImageSource.gallery, maxDuration: const Duration(minutes: 1))`.
+  `maxDuration` does not limit gallery videos, so check the file size yourself and refuse
+  more than 50 MB before uploading. Include the video in the `MbIdempotency` request string.
+- `mb_api.dart`, `multipart`: the timeout is 90 seconds, too short for a video on mobile
+  data. Use 5 minutes when there is a video.
+
+Test: save an animal with everything filled in, and check its page in the customer app.
+Edit only the price: the details and video stay. Clear the breed and remove the video: both go.
