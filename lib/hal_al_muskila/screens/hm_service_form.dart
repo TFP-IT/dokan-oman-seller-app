@@ -25,6 +25,7 @@ class _HmServiceFormState extends State<HmServiceForm> {
 
   HmMeta? _meta;
   String _categoryId = "ac-cooling";
+  String? _subCategoryId;
   bool _published = true;
   String? _photoPath;
   bool _saving = false;
@@ -52,9 +53,29 @@ class _HmServiceFormState extends State<HmServiceForm> {
       if (mounted) {
         setState(() {
           _meta = m;
-          if (!m.categories.any((c) => c.id == _categoryId) &&
-              m.categories.isNotEmpty) {
+          // If existing service's categoryId is a sub-category slug, resolve parent + sub.
+          HmMetaCategory? matchedParent;
+          HmMetaSubCategory? matchedSub;
+          for (final c in m.categories) {
+            if (c.id == _categoryId) {
+              matchedParent = c;
+              break;
+            }
+            for (final sub in c.subCategories) {
+              if (sub.id == _categoryId) {
+                matchedParent = c;
+                matchedSub = sub;
+                break;
+              }
+            }
+            if (matchedParent != null) break;
+          }
+          if (matchedParent != null) {
+            _categoryId = matchedParent.id;
+            _subCategoryId = matchedSub?.id;
+          } else if (m.categories.isNotEmpty) {
             _categoryId = m.categories.first.id;
+            _subCategoryId = null;
           }
         });
       }
@@ -79,7 +100,9 @@ class _HmServiceFormState extends State<HmServiceForm> {
             (await _repo.upload(_photoPath!, type: "service_photo")).uploadId;
       }
       final body = {
-        "category_id": _categoryId,
+        "category_id": (_subCategoryId != null && _subCategoryId!.isNotEmpty)
+            ? _subCategoryId
+            : _categoryId,
         "title": _title.text.trim(),
         "from_price": price,
         "estimated_time": _time.text.trim(),
@@ -125,7 +148,9 @@ class _HmServiceFormState extends State<HmServiceForm> {
               children: [
                 if (cats.isNotEmpty) ...[
                   DropdownButtonFormField<String>(
-                    value: _categoryId,
+                    initialValue: cats.any((c) => c.id == _categoryId)
+                        ? _categoryId
+                        : cats.first.id,
                     decoration: hmInput("Category"),
                     items:
                         cats
@@ -137,10 +162,56 @@ class _HmServiceFormState extends State<HmServiceForm> {
                             )
                             .toList(),
                     onChanged: (v) {
-                      if (v != null) setState(() => _categoryId = v);
+                      if (v != null && v != _categoryId) {
+                        setState(() {
+                          _categoryId = v;
+                          _subCategoryId = null;
+                        });
+                      }
                     },
                   ),
                   const SizedBox(height: 12),
+                  Builder(
+                    builder: (_) {
+                      final activeCat = cats.firstWhere(
+                        (c) => c.id == _categoryId,
+                        orElse: () => cats.first,
+                      );
+                      final subs = activeCat.subCategories;
+                      if (subs.isEmpty) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: DropdownButtonFormField<String>(
+                          initialValue: subs.any((s) => s.id == _subCategoryId)
+                              ? _subCategoryId
+                              : "",
+                          isExpanded: true,
+                          decoration: hmInput("Sub-category (optional)"),
+                          items: [
+                            const DropdownMenuItem(
+                              value: "",
+                              child: Text("All / General"),
+                            ),
+                            ...subs.map(
+                              (s) => DropdownMenuItem(
+                                value: s.id,
+                                child: Text(
+                                  s.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() {
+                              _subCategoryId =
+                                  (v == null || v.isEmpty) ? null : v;
+                            });
+                          },
+                        ),
+                      );
+                    },
+                  ),
                 ],
                 TextField(
                   controller: _title,
