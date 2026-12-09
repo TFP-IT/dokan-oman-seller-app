@@ -1,3 +1,4 @@
+import 'package:active_ecommerce_seller_app/al_murshid/am_session.dart';
 import 'package:active_ecommerce_seller_app/app_theme.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_session.dart';
 import 'package:active_ecommerce_seller_app/cook_habibi/ch_api.dart';
@@ -53,7 +54,7 @@ class SellerServices {
   static const Color _saffron = Color(0xFFB86E00);
   static const Color _saffronTint = Color(0xFFFFF2DE);
 
-  static final List<SellerService> all = [
+  static List<SellerService> get all => [
     SellerService(
       id: "ecommerce",
       title: "E-commerce",
@@ -103,6 +104,16 @@ class SellerServices {
       tint: const Color(0xFFE6F4F1),
       open: MbSession.startScreen,
       status: MbSession.getStatus,
+    ),
+    SellerService(
+      id: "al_murshid",
+      title: "Al Murshid Driver",
+      subtitle: "Chauffeur trips, driver rates, time off, reviews and earnings",
+      icon: Icons.directions_car_outlined,
+      accent: const Color(0xFF1D4ED8),
+      tint: MyTheme.blue_tint,
+      open: AmSession.startScreen,
+      status: AmSession.getStatus,
     ),
   ];
 

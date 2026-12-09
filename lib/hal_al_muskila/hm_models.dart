@@ -2,21 +2,40 @@ import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_api.dart';
 
 // ---- Shared Meta (/api/v2/muskila/meta) ------------------------------------
 
+class HmMetaSubCategory {
+  final String id;
+  final String name;
+
+  HmMetaSubCategory({required this.id, required this.name});
+
+  factory HmMetaSubCategory.fromJson(Map<String, dynamic> j) =>
+      HmMetaSubCategory(
+        id: hmStr(j["id"]) ?? "",
+        name: hmStr(j["name"]) ?? "",
+      );
+}
+
 class HmMetaCategory {
   final String id;
   final String name;
   final List<String> suggestions;
+  final List<HmMetaSubCategory> subCategories;
 
   HmMetaCategory({
     required this.id,
     required this.name,
     required this.suggestions,
+    this.subCategories = const [],
   });
 
   factory HmMetaCategory.fromJson(Map<String, dynamic> j) => HmMetaCategory(
         id: hmStr(j["id"]) ?? "",
         name: hmStr(j["name"]) ?? "",
         suggestions: hmStrList(j["suggestions"]),
+        subCategories: hmMapList(j["sub_categories"] ?? j["subcategories"])
+            .map(HmMetaSubCategory.fromJson)
+            .where((s) => s.id.isNotEmpty)
+            .toList(),
       );
 }
 
@@ -203,6 +222,8 @@ class HmProfile {
   final String? photo;
   final String? videoUrl;
   final String categoryId;
+  final List<String> categoryIds;
+  final List<String> subCategoryIds;
   final String professionTitle;
   final int experienceYears;
   final String bio;
@@ -238,6 +259,8 @@ class HmProfile {
     this.photo,
     this.videoUrl,
     required this.categoryId,
+    this.categoryIds = const [],
+    this.subCategoryIds = const [],
     required this.professionTitle,
     required this.experienceYears,
     required this.bio,
@@ -276,6 +299,14 @@ class HmProfile {
       photo: hmStr(j["photo"]) ?? hmStr(j["avatar"]),
       videoUrl: hmStr(video["url"]) ?? hmStr(j["video_url"]),
       categoryId: hmStr(j["category_id"]) ?? "",
+      categoryIds: (() {
+        final list = hmStrList(j["category_ids"]);
+        if (list.isNotEmpty) return list;
+        final single = hmStr(j["category_id"]) ?? "";
+        return single.isNotEmpty ? [single] : const <String>[];
+      })(),
+      subCategoryIds:
+          hmStrList(j["sub_category_ids"] ?? j["subcategory_ids"]),
       professionTitle: hmStr(j["profession_title"]) ?? "",
       experienceYears: hmInt(j["experience_years"]) ?? 0,
       bio: hmStr(j["bio"]) ?? "",
