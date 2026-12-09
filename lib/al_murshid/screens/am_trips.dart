@@ -106,6 +106,7 @@ class _TripsTabListState extends State<_TripsTabList>
   void initState() {
     super.initState();
     amRefreshTick.addListener(_refresh);
+    amTripsRefreshTick.addListener(_refresh);
     _scroll.addListener(() {
       if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 200) {
         _loadMore();
@@ -117,6 +118,7 @@ class _TripsTabListState extends State<_TripsTabList>
   @override
   void dispose() {
     amRefreshTick.removeListener(_refresh);
+    amTripsRefreshTick.removeListener(_refresh);
     _scroll.dispose();
     super.dispose();
   }

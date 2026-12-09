@@ -379,7 +379,7 @@ class _AmReviewsScreenState extends State<AmReviewsScreen> {
         ),
       ),
     );
-    ctrl.dispose();
+    Future.delayed(const Duration(milliseconds: 500), ctrl.dispose);
 
     if (saved == true && mounted) {
       amToast("Reply saved.");
@@ -854,7 +854,7 @@ class _AmTimeOffScreenState extends State<AmTimeOffScreen> {
         ),
       ),
     );
-    noteCtrl.dispose();
+    Future.delayed(const Duration(milliseconds: 500), noteCtrl.dispose);
 
     if (ok == true && mounted) {
       amRefreshTick.value++;

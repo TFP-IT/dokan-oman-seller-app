@@ -114,7 +114,6 @@ class _AmTripDetailScreenState extends State<AmTripDetailScreen> {
 
   Future<void> _decline() async {
     if (_busy || !widget.canWork) return;
-    final ctrl = TextEditingController();
     final reason = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -122,56 +121,8 @@ class _AmTripDetailScreenState extends State<AmTripDetailScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          20 + MediaQuery.of(ctx).viewInsets.bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Decline trip",
-              style: AppTheme.body(
-                size: 18,
-                weight: FontWeight.w700,
-                color: MyTheme.ink,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              "Tell Al Murshid why you cannot take this trip (3–500 characters). The trip will be offered to another driver.",
-              style: AppTheme.body(size: 13, color: MyTheme.dark_grey),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: ctrl,
-              maxLines: 3,
-              maxLength: 500,
-              autofocus: true,
-              decoration: amInput("Reason"),
-            ),
-            const SizedBox(height: 12),
-            AmButton(
-              label: "Decline trip",
-              color: MyTheme.red,
-              onPressed: () {
-                final text = ctrl.text.trim();
-                if (text.length < 3) {
-                  amToast("Please enter at least 3 characters.");
-                  return;
-                }
-                Navigator.pop(ctx, text);
-              },
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => const _DeclineTripSheet(),
     );
-    ctrl.dispose();
     if (reason == null || !mounted) return;
 
     setState(() => _busy = true);
@@ -587,5 +538,75 @@ class _AmTripDetailScreenState extends State<AmTripDetailScreen> {
           ),
         ),
       );
+}
+
+class _DeclineTripSheet extends StatefulWidget {
+  const _DeclineTripSheet();
+
+  @override
+  State<_DeclineTripSheet> createState() => _DeclineTripSheetState();
+}
+
+class _DeclineTripSheetState extends State<_DeclineTripSheet> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        16,
+        20,
+        20 + MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Decline trip",
+            style: AppTheme.body(
+              size: 18,
+              weight: FontWeight.w700,
+              color: MyTheme.ink,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            "Tell Al Murshid why you cannot take this trip (3–500 characters). The trip will be offered to another driver.",
+            style: AppTheme.body(size: 13, color: MyTheme.dark_grey),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _ctrl,
+            maxLines: 3,
+            maxLength: 500,
+            autofocus: true,
+            decoration: amInput("Reason"),
+          ),
+          const SizedBox(height: 12),
+          AmButton(
+            label: "Decline trip",
+            color: MyTheme.red,
+            onPressed: () {
+              final text = _ctrl.text.trim();
+              if (text.length < 3) {
+                amToast("Please enter at least 3 characters.");
+                return;
+              }
+              FocusScope.of(context).unfocus();
+              Navigator.pop(context, text);
+            },
+          ),
+        ],
+      ),
+    );
+  }
 }
 

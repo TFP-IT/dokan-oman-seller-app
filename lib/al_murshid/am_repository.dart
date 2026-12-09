@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 /// Raised after any driver mutation so open Al Murshid screens refresh.
 final ValueNotifier<int> amRefreshTick = ValueNotifier(0);
 
+/// Raised when navigating to the Trips tab so it reloads fresh requests/trips.
+final ValueNotifier<int> amTripsRefreshTick = ValueNotifier(0);
+
 /// Repository covering every endpoint in `docs/al-murshid-driver-app.md`.
 class AmRepository {
   // ---- Onboarding & status --------------------------------------------------

@@ -1,4 +1,5 @@
 import 'package:active_ecommerce_seller_app/al_murshid/am_models.dart';
+import 'package:active_ecommerce_seller_app/al_murshid/am_repository.dart';
 import 'package:active_ecommerce_seller_app/al_murshid/screens/am_earnings.dart';
 import 'package:active_ecommerce_seller_app/al_murshid/screens/am_home.dart';
 import 'package:active_ecommerce_seller_app/al_murshid/screens/am_profile.dart';
@@ -22,7 +23,13 @@ class AmMain extends StatefulWidget {
 class _AmMainState extends State<AmMain> {
   late int _index = widget.initialTab.clamp(0, 3);
 
-  void _setTab(int i) => setState(() => _index = i.clamp(0, 3));
+  void _setTab(int i) {
+    final next = i.clamp(0, 3);
+    setState(() => _index = next);
+    if (next == 1) {
+      amTripsRefreshTick.value++;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
