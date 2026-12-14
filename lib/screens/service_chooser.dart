@@ -18,6 +18,7 @@ import 'package:active_ecommerce_seller_app/repositories/wallet_repository.dart'
 import 'package:active_ecommerce_seller_app/screens/main.dart';
 import 'package:active_ecommerce_seller_app/screens/master_wallet_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// A short live line under a service ("Open, 3 active orders").
 class ServiceStatus {
@@ -349,95 +350,105 @@ class _ServiceChooserState extends State<ServiceChooser>
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) CommonFunctions(context).appExitDialog();
-      },
-      child: Scaffold(
-        backgroundColor: MyTheme.paper,
-        body: RefreshIndicator(
-          color: MyTheme.navy,
-          onRefresh: _refresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(child: _header()),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-                sliver: _checkingModules && _visibleServices.isEmpty
-                    ? const SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 48),
-                          child: Center(
-                            child: CircularProgressIndicator(),
+    final businessModules =
+        _visibleServices.where((s) => s.id != "wallet").toList();
+    final walletService = _visibleServices
+        .cast<SellerService?>()
+        .firstWhere((s) => s?.id == "wallet", orElse: () => null);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) CommonFunctions(context).appExitDialog();
+        },
+        child: Scaffold(
+          backgroundColor: MyTheme.paper,
+          body: RefreshIndicator(
+            color: MyTheme.navy,
+            onRefresh: _refresh,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: _header(walletService)),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                  sliver: _checkingModules && businessModules.isEmpty
+                      ? const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 48),
+                            child: Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          ),
+                        )
+                      : SliverList.separated(
+                          itemCount: businessModules.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (_, i) => _ServiceCard(
+                            service: businessModules[i],
+                            status: _status[businessModules[i].id],
+                            busy: _opening == businessModules[i].id,
+                            disabled: _opening != null,
+                            onTap: () => _choose(businessModules[i]),
                           ),
                         ),
-                      )
-                    : SliverList.separated(
-                        itemCount: _visibleServices.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
-                        itemBuilder: (_, i) => _ServiceCard(
-                          service: _visibleServices[i],
-                          status: _status[_visibleServices[i].id],
-                          busy: _opening == _visibleServices[i].id,
-                          disabled: _opening != null,
-                          onTap: () => _choose(_visibleServices[i]),
-                        ),
+                ),
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 32, 16, 12),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text.rich(
+                            TextSpan(children: [
+                              const TextSpan(text: "Switch any time with "),
+                              const WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Icon(Icons.apps_rounded,
+                                    size: 16, color: MyTheme.grey_153),
+                              ),
+                              const TextSpan(text: " on each dashboard."),
+                            ]),
+                            textAlign: TextAlign.center,
+                            style: AppTheme.body(
+                                size: 13, color: MyTheme.medium_grey),
+                          ),
+                          const SizedBox(height: 4),
+                          TextButton(
+                            onPressed: _opening == null
+                                ? () => ChSession.signOut(context)
+                                : null,
+                            style: TextButton.styleFrom(
+                                foregroundColor: MyTheme.dark_grey),
+                            child: const Text("Sign out"),
+                          ),
+                        ]),
                       ),
-              ),
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 32, 16, 12),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text.rich(
-                          TextSpan(children: [
-                            const TextSpan(text: "Switch any time with "),
-                            const WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Icon(Icons.apps_rounded,
-                                  size: 16, color: MyTheme.grey_153),
-                            ),
-                            const TextSpan(text: " on each dashboard."),
-                          ]),
-                          textAlign: TextAlign.center,
-                          style: AppTheme.body(
-                              size: 13, color: MyTheme.medium_grey),
-                        ),
-                        const SizedBox(height: 4),
-                        TextButton(
-                          onPressed: _opening == null
-                              ? () => ChSession.signOut(context)
-                              : null,
-                          style: TextButton.styleFrom(
-                              foregroundColor: MyTheme.dark_grey),
-                          child: const Text("Sign out"),
-                        ),
-                      ]),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _header() {
+  Widget _header(SellerService? walletService) {
     final name = _name;
     return Container(
       color: MyTheme.navy,
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -465,7 +476,7 @@ class _ServiceChooserState extends State<ServiceChooser>
                           color: Colors.white)),
                 ),
               ]),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               Text("Which business are you running now?",
                   style: AppTheme.display(
                       size: 26, color: Colors.white, height: 1.15)),
@@ -473,6 +484,15 @@ class _ServiceChooserState extends State<ServiceChooser>
               Text("Each one has its own dashboard, orders and money.",
                   style: AppTheme.body(
                       size: 14, color: Colors.white.withValues(alpha: 0.72))),
+              if (walletService != null) ...[
+                const SizedBox(height: 18),
+                _HeaderWalletCard(
+                  status: _status[walletService.id],
+                  busy: _opening == walletService.id,
+                  disabled: _opening != null,
+                  onTap: () => _choose(walletService),
+                ),
+              ],
             ],
           ),
         ),
@@ -480,6 +500,105 @@ class _ServiceChooserState extends State<ServiceChooser>
     );
   }
 
+}
+
+class _HeaderWalletCard extends StatelessWidget {
+  final Future<ServiceStatus?>? status;
+  final bool busy;
+  final bool disabled;
+  final VoidCallback onTap;
+
+  const _HeaderWalletCard({
+    required this.status,
+    required this.busy,
+    required this.disabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.20)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: disabled ? null : onTap,
+        splashColor: Colors.white.withValues(alpha: 0.14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(
+                  Icons.account_balance_wallet_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Master Wallet",
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.78),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    FutureBuilder<ServiceStatus?>(
+                      future: status,
+                      builder: (_, snap) {
+                        final loading =
+                            snap.connectionState != ConnectionState.done;
+                        final raw = snap.data?.text ?? "View balance";
+                        final balanceText = raw.replaceFirst("Balance: ", "");
+                        return Text(
+                          loading ? "Loading..." : balanceText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              if (busy)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white),
+                )
+              else
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Colors.white,
+                  size: 24,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ServiceCard extends StatelessWidget {
@@ -517,7 +636,6 @@ class _ServiceCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // the service's colour, so the two cards never read alike
                 Container(width: 6, color: s.accent),
                 Expanded(
                   child: Padding(

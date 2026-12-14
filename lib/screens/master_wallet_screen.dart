@@ -5,6 +5,7 @@ import 'package:active_ecommerce_seller_app/repositories/commission_repository.d
 import 'package:active_ecommerce_seller_app/repositories/wallet_repository.dart';
 import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class MasterWalletScreen extends StatefulWidget {
   const MasterWalletScreen({super.key});
@@ -187,20 +188,38 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
       child: Scaffold(
         backgroundColor: MyTheme.paper,
         appBar: AppBar(
+          systemOverlayStyle: SystemUiOverlayStyle.light,
           backgroundColor: MyTheme.navy,
+          surfaceTintColor: Colors.transparent,
           foregroundColor: Colors.white,
+          iconTheme: const IconThemeData(color: Colors.white),
+          actionsIconTheme: const IconThemeData(color: Colors.white),
           elevation: 0,
+          scrolledUnderElevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
             onPressed: () => ServiceChooser.open(context),
           ),
           title: const Text(
             'Master Wallet',
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              letterSpacing: 0.2,
+            ),
           ),
           actions: [
             IconButton(
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(
+                Icons.refresh_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
               onPressed: _refreshAll,
             ),
           ],
@@ -209,34 +228,73 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
           children: [
             Container(
               width: double.infinity,
-              color: MyTheme.navy,
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    MyTheme.navy,
+                    const Color(0xFF123E6B),
+                    const Color(0xFF0E607A),
+                  ],
+                ),
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(24),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: MyTheme.navy.withValues(alpha: 0.22),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.fromLTRB(18, 6, 18, 22),
               child: Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(14),
+                  color: Colors.white.withValues(alpha: 0.11),
+                  borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.16),
+                    color: Colors.white.withValues(alpha: 0.18),
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'TOTAL ACCUMULATED BALANCE (ALL MODULES)',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.78),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.6,
-                      ),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.account_balance_wallet_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'ALL MODULES ACCUMULATED BALANCE',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.7,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 14),
                     if (_loadingBalance)
                       const SizedBox(
-                        height: 28,
-                        width: 28,
+                        height: 30,
+                        width: 30,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
                           color: Colors.white,
@@ -255,56 +313,84 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                         _balance?.balance ?? '0.000',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
                         ),
                       ),
                     const SizedBox(height: 6),
-                    Text(
-                      'Last activity: ${_balance?.lastRecharged ?? 'Not Available'}',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.72),
-                        fontSize: 12,
-                      ),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 13,
+                          color: Colors.white.withValues(alpha: 0.72),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Last activity: ${_balance?.lastRecharged ?? 'Not Available'}',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.78),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
-                    if (_commissions.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _SummaryPill(
-                              label: 'Net Credited',
-                              value: totalNetEarning.toStringAsFixed(3),
-                              color: const Color(0xFF4ADE80),
-                            ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _SummaryPill(
+                            icon: Icons.south_west_rounded,
+                            label: 'Net Credited',
+                            value: '+${totalNetEarning.toStringAsFixed(3)}',
+                            color: const Color(0xFF4ADE80),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _SummaryPill(
-                              label: 'Commission Deducted',
-                              value: '-${totalCommission.toStringAsFixed(3)}',
-                              color: const Color(0xFFFBBF24),
-                            ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _SummaryPill(
+                            icon: Icons.percent_rounded,
+                            label: 'Commission',
+                            value: '-${totalCommission.toStringAsFixed(3)}',
+                            color: const Color(0xFFFBBF24),
                           ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
             ),
-            Container(
-              color: Colors.white,
-              child: TabBar(
-                controller: _tabController,
-                labelColor: MyTheme.navy,
-                unselectedLabelColor: MyTheme.dark_grey,
-                indicatorColor: MyTheme.navy,
-                indicatorWeight: 2.5,
-                tabs: const [
-                  Tab(text: 'Transactions'),
-                  Tab(text: 'Commissions'),
-                ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: MyTheme.light_grey),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerColor: Colors.transparent,
+                  indicator: BoxDecoration(
+                    color: MyTheme.navy,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  labelColor: Colors.white,
+                  unselectedLabelColor: MyTheme.dark_grey,
+                  labelStyle: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                  tabs: const [
+                    Tab(text: 'Transactions'),
+                    Tab(text: 'Commissions'),
+                  ],
+                ),
               ),
             ),
             Expanded(
@@ -339,7 +425,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const SizedBox(height: 90),
+            const SizedBox(height: 80),
             Icon(Icons.account_balance_wallet_outlined,
                 size: 48, color: MyTheme.grey_153),
             const SizedBox(height: 12),
@@ -358,7 +444,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
       onRefresh: () => _loadTransactions(reset: true),
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         itemCount: _transactions.length + (_txHasMore ? 1 : 0),
         separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (_, index) {
@@ -385,22 +471,29 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: MyTheme.light_grey),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     isDebit
-                        ? Icons.arrow_upward_rounded
-                        : Icons.arrow_downward_rounded,
+                        ? Icons.north_east_rounded
+                        : Icons.south_west_rounded,
                     color: color,
                     size: 20,
                   ),
@@ -441,12 +534,21 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                       ),
                     ),
                     if (tx.approvalString.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        tx.approvalString,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: MyTheme.dark_grey,
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: MyTheme.paper,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          tx.approvalString,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: MyTheme.dark_grey,
+                          ),
                         ),
                       ),
                     ],
@@ -477,7 +579,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const SizedBox(height: 90),
+            const SizedBox(height: 80),
             Icon(Icons.percent_rounded, size: 48, color: MyTheme.grey_153),
             const SizedBox(height: 12),
             Center(
@@ -495,7 +597,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
       onRefresh: () => _loadCommissions(reset: true),
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         itemCount: _commissions.length + (_commHasMore ? 1 : 0),
         separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (_, index) {
@@ -520,33 +622,57 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: MyTheme.light_grey),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      item.orderCode ?? 'Order',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: MyTheme.blue_tint,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.receipt_long_rounded,
+                        size: 16,
                         color: MyTheme.navy,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        item.orderCode ?? 'Order',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: MyTheme.navy,
+                        ),
                       ),
                     ),
                     Text(
                       item.createdAt ?? '',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
                         color: MyTheme.dark_grey,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 10),
+                  child: Divider(height: 1),
+                ),
                 Row(
                   children: [
                     Expanded(
@@ -560,7 +686,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                               color: MyTheme.dark_grey,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
                             '- ${item.adminCommission ?? '0.000'}',
                             style: const TextStyle(
@@ -583,7 +709,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                               color: MyTheme.dark_grey,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
                             '+ ${item.sellerEarning ?? '0.000'}',
                             style: const TextStyle(
@@ -607,11 +733,13 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
 }
 
 class _SummaryPill extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String value;
   final Color color;
 
   const _SummaryPill({
+    required this.icon,
     required this.label,
     required this.value,
     required this.color,
@@ -620,28 +748,49 @@ class _SummaryPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
+        color: Colors.white.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.72),
-              fontSize: 11,
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(8),
             ),
+            child: Icon(icon, size: 15, color: color),
           ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              color: color,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.76),
+                    fontSize: 10,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
