@@ -37,13 +37,20 @@ class OrderRepository {
 
   Future<OrderDetailResponse> getOrderDetails({@required int? id = 0}) async {
     String url = ("${AppConfig.BASE_URL_WITH_PREFIX}/orders/details/$id");
-    // print("details url:" + url.toString());
     final response = await ApiRequest.get(url: url, headers: {
       "Authorization": "Bearer ${access_token.$}",
       "App-Language": app_language.$!,
     });
-    //print("url:" +url.toString());
-    // print("order details " + response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      String message = "Failed to load order details (${response.statusCode})";
+      try {
+        final body = json.decode(response.body);
+        if (body is Map && body['message'] != null) {
+          message = body['message'].toString();
+        }
+      } catch (_) {}
+      throw Exception(message);
+    }
     return orderDetailResponseFromJson(response.body);
   }
 

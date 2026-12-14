@@ -46,6 +46,8 @@ class _OrderDetailsState extends State<OrderDetails> {
   //init
   int _stepIndex = 0;
   dynamic _orderDetails;
+  String? _errorMessage;
+  bool _isConfirming = false;
 
   bool _orderItemsInit = false;
   final bool _showReasonWarning = false;
@@ -90,23 +92,31 @@ class _OrderDetailsState extends State<OrderDetails> {
 
   fetchOrderDetails() async {
     _selectedPaymentStatus = _paymentStatusList.first;
-    var orderDetailsResponse =
-        await OrderRepository().getOrderDetails(id: widget.id);
+    try {
+      var orderDetailsResponse =
+          await OrderRepository().getOrderDetails(id: widget.id);
 
-    if (orderDetailsResponse.data!.isNotEmpty) {
-      _orderDetails = orderDetailsResponse.data![0];
-      //_selectedDeliveryStatus=
-      for (var element in _deliveryStatusList) {
-        if (element.option_key == _orderDetails.deliveryStatus) {
-          _selectedDeliveryStatus = element;
+      if (!mounted) return;
+      if (orderDetailsResponse.data != null &&
+          orderDetailsResponse.data!.isNotEmpty) {
+        _orderDetails = orderDetailsResponse.data![0];
+        _errorMessage = null;
+        for (var element in _deliveryStatusList) {
+          if (element.option_key == _orderDetails.deliveryStatus) {
+            _selectedDeliveryStatus = element;
+          }
         }
-      }
-      for (var element in _paymentStatusList) {
-        if (element.option_key == _orderDetails.paymentStatus) {
-          _selectedPaymentStatus = element;
+        for (var element in _paymentStatusList) {
+          if (element.option_key == _orderDetails.paymentStatus) {
+            _selectedPaymentStatus = element;
+          }
         }
+      } else {
+        _errorMessage = "Order details not found.";
       }
-      //Order = !_orderDetails.manualPayment;
+    } catch (e) {
+      if (!mounted) return;
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
     }
     setState(() {});
   }
@@ -119,6 +129,7 @@ class _OrderDetailsState extends State<OrderDetails> {
   reset() {
     _stepIndex = 0;
     _orderDetails = null;
+    _errorMessage = null;
     _orderItemsInit = false;
     setState(() {});
   }
@@ -129,15 +140,38 @@ class _OrderDetailsState extends State<OrderDetails> {
   }
 
   _updateDeliveryStatus(String status) async {
-    loading.show();
-    var response = await OrderRepository().updateDeliveryStatus(
-        id: widget.id,
-        status: status,
-        paymentType: _orderDetails.paymentMethod);
-    ToastComponent.showDialog(response.message,
-        gravity: Toast.center, duration: Toast.lengthLong);
-
-    loading.hide();
+    if (_isConfirming) return;
+    setState(() {
+      _isConfirming = true;
+    });
+    try {
+      var response = await OrderRepository().updateDeliveryStatus(
+          id: widget.id,
+          status: status,
+          paymentType: _orderDetails?.paymentMethod ?? "");
+      if (!mounted) return;
+      ToastComponent.showDialog(response.message,
+          gravity: Toast.center, duration: Toast.lengthLong);
+      if (response.result == true) {
+        setState(() {
+          _orderDetails.deliveryStatus = status;
+          _isConfirming = false;
+        });
+        await fetchOrderDetails();
+        return;
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ToastComponent.showDialog(
+          LangText(context: context).getLocal().network_error,
+          gravity: Toast.center,
+          duration: Toast.lengthLong);
+    }
+    if (mounted) {
+      setState(() {
+        _isConfirming = false;
+      });
+    }
   }
 
   _updatePaymentStatus(String status) async {
@@ -168,7 +202,59 @@ class _OrderDetailsState extends State<OrderDetails> {
           context: context,
           title: LangText(context: context).getLocal().order_details_ucf,
         ).show(),
-        body: RefreshIndicator(
+        body: _errorMessage != null && _orderDetails == null
+            ? RefreshIndicator(
+                color: MyTheme.app_accent_color,
+                backgroundColor: Colors.white,
+                onRefresh: _onPageRefresh,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24.0, vertical: 80.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.error_outline,
+                              size: 56, color: MyTheme.red),
+                          const SizedBox(height: 16),
+                          Text(
+                            LangText(context: context)
+                                .getLocal()
+                                .network_error,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: MyTheme.font_grey),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _errorMessage!,
+                            textAlign: TextAlign.center,
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 13, color: MyTheme.grey_153),
+                          ),
+                          const SizedBox(height: 20),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: MyTheme.app_accent_color,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: _onPageRefresh,
+                            icon: const Icon(Icons.refresh, size: 18),
+                            label: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : RefreshIndicator(
           color: MyTheme.app_accent_color,
           backgroundColor: Colors.white,
           onRefresh: _onPageRefresh,
@@ -178,49 +264,12 @@ class _OrderDetailsState extends State<OrderDetails> {
                 parent: AlwaysScrollableScrollPhysics()),
             slivers: [
               SliverToBoxAdapter(
-                child: !seller_product_manage_admin.$
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: 20.0, left: 20),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            SizedBox(
-                              width: DeviceInfo(context).getWidth() / 2 - 20,
-                              child: Text(
-                                LangText(context: context)
-                                    .getLocal()!
-                                    .payment_status_ucf,
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: MyTheme.font_grey),
-                              ),
-                            ),
-                            SizedBox(
-                              width: DeviceInfo(context).getWidth() / 2 - 20,
-                              child: Text(
-                                LangText(context: context)
-                                    .getLocal()!
-                                    .delivery_status_ucf,
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: MyTheme.font_grey),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    : Container(),
-              ),
-              SliverToBoxAdapter(
-                child: !seller_product_manage_admin.$
-                    ? Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: _orderDetails != null
-                            ? buildPaymentAndDeliveryChangeSection(context)
-                            : buildTimeLineShimmer())
-                    : Container(),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 4.0),
+                  child: _orderDetails != null
+                      ? buildOrderConfirmSection(context)
+                      : buildTimeLineShimmer(),
+                ),
               ),
               SliverList(
                   delegate: SliverChildListDelegate([
@@ -784,6 +833,114 @@ class _OrderDetailsState extends State<OrderDetails> {
       );
     }
     return items;
+  }
+
+  Widget buildOrderConfirmSection(BuildContext context) {
+    final status =
+        (_orderDetails?.deliveryStatus ?? '').toString().toLowerCase().trim();
+    final isPending = status == 'pending';
+
+    if (isPending) {
+      return SizedBox(
+        width: double.infinity,
+        height: 44,
+        child: ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: MyTheme.app_accent_color,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8.0),
+            ),
+          ),
+          onPressed: _isConfirming
+              ? null
+              : () => _updateDeliveryStatus('confirmed'),
+          icon: _isConfirming
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.check_circle_outline, size: 20),
+          label: Text(
+            _isConfirming
+                ? 'Confirming...'
+                : LangText(context: context).getLocal().confirm_ucf,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+    }
+
+    String statusLabel;
+    Color badgeColor;
+    IconData badgeIcon;
+    switch (status) {
+      case 'confirmed':
+        statusLabel = LangText(context: context).getLocal().confirmed_ucf;
+        badgeColor = MyTheme.green;
+        badgeIcon = Icons.check_circle;
+        break;
+      case 'picked_up':
+        statusLabel = LangText(context: context).getLocal().picked_up_ucf;
+        badgeColor = MyTheme.app_accent_color;
+        badgeIcon = Icons.inventory_2_outlined;
+        break;
+      case 'on_the_way':
+      case 'on the way':
+        statusLabel = LangText(context: context).getLocal().on_the_way_ucf;
+        badgeColor = MyTheme.app_accent_color;
+        badgeIcon = Icons.local_shipping_outlined;
+        break;
+      case 'delivered':
+        statusLabel = LangText(context: context).getLocal().delivered_ucf;
+        badgeColor = MyTheme.green;
+        badgeIcon = Icons.done_all;
+        break;
+      case 'cancelled':
+        statusLabel = LangText(context: context).getLocal().cancel_ucf;
+        badgeColor = MyTheme.red;
+        badgeIcon = Icons.cancel_outlined;
+        break;
+      default:
+        statusLabel = status.isNotEmpty
+            ? status[0].toUpperCase() + status.substring(1)
+            : LangText(context: context).getLocal().confirmed_ucf;
+        badgeColor = MyTheme.green;
+        badgeIcon = Icons.check_circle;
+    }
+
+    return Container(
+      width: double.infinity,
+      height: 44,
+      decoration: BoxDecoration(
+        color: badgeColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8.0),
+        border: Border.all(color: badgeColor.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(badgeIcon, size: 18, color: badgeColor),
+          const SizedBox(width: 8),
+          Text(
+            statusLabel,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: badgeColor,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   buildPaymentAndDeliveryChangeSection(BuildContext context) {

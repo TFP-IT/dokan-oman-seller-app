@@ -16,11 +16,13 @@ class OrderDetailResponse {
   List<DetailedOrder>? data;
 
   factory OrderDetailResponse.fromJson(Map<String, dynamic> json) => OrderDetailResponse(
-    data: List<DetailedOrder>.from(json["data"].map((x) => DetailedOrder.fromJson(x))),
+    data: json["data"] != null
+        ? List<DetailedOrder>.from(json["data"].map((x) => DetailedOrder.fromJson(x)))
+        : [],
   );
 
   Map<String, dynamic> toJson() => {
-    "data": List<dynamic>.from(data!.map((x) => x.toJson())),
+    "data": data != null ? List<dynamic>.from(data!.map((x) => x.toJson())) : [],
   };
 }
 
@@ -66,12 +68,16 @@ class DetailedOrder {
     deliveryStatus: json["delivery_status"],
     shippingType: json["shipping_type"],
     paymentMethod: json["payment_method"],
-    shippingAddress: ShippingAddress.fromJson(json["shipping_address"]),
+    shippingAddress: json["shipping_address"] != null
+        ? ShippingAddress.fromJson(json["shipping_address"])
+        : null,
     shippingCost: json["shipping_cost"],
     subtotal: json["subtotal"],
     couponDiscount: json["coupon_discount"],
     tax: json["tax"],
-    orderItems: List<OrderItem>.from(json["order_items"].map((x) => OrderItem.fromJson(x))),
+    orderItems: json["order_items"] != null
+        ? List<OrderItem>.from(json["order_items"].map((x) => OrderItem.fromJson(x)))
+        : [],
   );
 
   Map<String, dynamic> toJson() => {
@@ -83,12 +89,14 @@ class DetailedOrder {
     "delivery_status": deliveryStatus,
     "shipping_type": shippingType,
     "payment_method": paymentMethod,
-    "shipping_address": shippingAddress!.toJson(),
+    "shipping_address": shippingAddress?.toJson(),
     "shipping_cost": shippingCost,
     "subtotal": subtotal,
     "coupon_discount": couponDiscount,
     "tax": tax,
-    "order_items": List<dynamic>.from(orderItems!.map((x) => x.toJson())),
+    "order_items": orderItems != null
+        ? List<dynamic>.from(orderItems!.map((x) => x.toJson()))
+        : [],
   };
 }
 

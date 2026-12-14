@@ -1,16 +1,22 @@
+import 'package:active_ecommerce_seller_app/al_murshid/am_repository.dart';
 import 'package:active_ecommerce_seller_app/al_murshid/am_session.dart';
 import 'package:active_ecommerce_seller_app/app_theme.dart';
+import 'package:active_ecommerce_seller_app/asli_100/asli_repository.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_session.dart';
 import 'package:active_ecommerce_seller_app/cook_habibi/ch_api.dart';
 import 'package:active_ecommerce_seller_app/cook_habibi/ch_session.dart';
+import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_repository.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_session.dart';
+import 'package:active_ecommerce_seller_app/meat_buddy/mb_repository.dart';
 import 'package:active_ecommerce_seller_app/meat_buddy/mb_session.dart';
 import 'package:active_ecommerce_seller_app/custom/CommonFunctoins.dart';
 import 'package:active_ecommerce_seller_app/helpers/shared_value_helper.dart';
 import 'package:active_ecommerce_seller_app/helpers/shop_info_helper.dart';
 import 'package:active_ecommerce_seller_app/helpers/system_config.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
+import 'package:active_ecommerce_seller_app/repositories/wallet_repository.dart';
 import 'package:active_ecommerce_seller_app/screens/main.dart';
+import 'package:active_ecommerce_seller_app/screens/master_wallet_screen.dart';
 import 'package:flutter/material.dart';
 
 /// A short live line under a service ("Open, 3 active orders").
@@ -38,6 +44,10 @@ class SellerService {
   /// Optional live status; return null to show nothing.
   final Future<ServiceStatus?> Function()? status;
 
+  /// Checks via live API whether this module is currently active for the seller.
+  /// If null, the module is always shown (e.g. Master Wallet).
+  final Future<bool> Function()? isActive;
+
   const SellerService({
     required this.id,
     required this.title,
@@ -47,6 +57,7 @@ class SellerService {
     required this.tint,
     required this.open,
     this.status,
+    this.isActive,
   });
 }
 
@@ -64,6 +75,7 @@ class SellerServices {
       tint: MyTheme.blue_tint,
       open: () async => const Main(),
       status: _ecommerceStatus,
+      isActive: _isEcommerceActive,
     ),
     SellerService(
       id: "cook_habibi",
@@ -74,6 +86,7 @@ class SellerServices {
       tint: _saffronTint,
       open: ChSession.startScreen,
       status: _cookStatus,
+      isActive: _isCookActive,
     ),
     SellerService(
       id: "hal_al_muskila",
@@ -84,6 +97,7 @@ class SellerServices {
       tint: MyTheme.blue_tint,
       open: HmSession.startScreen,
       status: HmSession.getStatus,
+      isActive: _isHmActive,
     ),
     SellerService(
       id: "asli_100",
@@ -94,6 +108,7 @@ class SellerServices {
       tint: const Color(0xFFE2F3EC),
       open: AsliSession.startScreen,
       status: AsliSession.getStatus,
+      isActive: _isAsliActive,
     ),
     SellerService(
       id: "meat_buddy",
@@ -104,6 +119,7 @@ class SellerServices {
       tint: const Color(0xFFE6F4F1),
       open: MbSession.startScreen,
       status: MbSession.getStatus,
+      isActive: _isMeatBuddyActive,
     ),
     SellerService(
       id: "al_murshid",
@@ -114,8 +130,88 @@ class SellerServices {
       tint: MyTheme.blue_tint,
       open: AmSession.startScreen,
       status: AmSession.getStatus,
+      isActive: _isAlMurshidActive,
+    ),
+    SellerService(
+      id: "wallet",
+      title: "Wallet",
+      subtitle: "Master wallet balance, commissions and transactions across all modules",
+      icon: Icons.account_balance_wallet_outlined,
+      accent: const Color(0xFF0E7490),
+      tint: const Color(0xFFE0F2FE),
+      open: () async => const MasterWalletScreen(),
+      status: _walletStatus,
     ),
   ];
+
+  static Future<bool> _isEcommerceActive() async {
+    return shop_name.$.trim().isNotEmpty;
+  }
+
+  static Future<bool> _isCookActive() async {
+    try {
+      await ChApi.get(ChApi.seller("dashboard"), signOutOnAuthError: false);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> _isHmActive() async {
+    try {
+      final repo = HmRepository();
+      final app = await repo.application(signOutOnAuthError: false);
+      if (app.id != null && !app.isApproved) return false;
+      await repo.dashboard(signOutOnAuthError: false);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> _isAsliActive() async {
+    try {
+      final repo = AsliRepository();
+      final app = await repo.application(signOutOnAuthError: false);
+      if (app.isApproved) return true;
+      if (app.isNotApplied) {
+        await repo.profile(signOutOnAuthError: false);
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> _isMeatBuddyActive() async {
+    try {
+      final app = await MbRepository.application(signOutOnAuthError: false);
+      if (!app.isApproved) return false;
+      await MbRepository.dashboard(signOutOnAuthError: false);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> _isAlMurshidActive() async {
+    try {
+      final st = await AmRepository.status(signOutOnAuthError: false);
+      return st.isActive;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<ServiceStatus?> _walletStatus() async {
+    try {
+      final res = await WalletRepository().getBalance();
+      return ServiceStatus("Balance: ${res.balance}", MyTheme.green);
+    } catch (_) {
+      return null;
+    }
+  }
 
   static Future<ServiceStatus?> _ecommerceStatus() async {
     final rating = double.tryParse(shop_rating.$);
@@ -172,30 +268,61 @@ class ServiceChooser extends StatefulWidget {
   State<ServiceChooser> createState() => _ServiceChooserState();
 }
 
-class _ServiceChooserState extends State<ServiceChooser> {
+class _ServiceChooserState extends State<ServiceChooser>
+    with WidgetsBindingObserver {
   String? _opening;
+  bool _checkingModules = true;
+  List<SellerService> _visibleServices = [];
   final Map<String, Future<ServiceStatus?>> _status = {};
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refresh();
+    }
   }
 
   Future<void> _refresh() async {
     await ShopInfoHelper.loadShopInfo();
-    if (mounted) _loadStatuses();
     try {
       await ShopInfoHelper().setShopInfo();
     } catch (_) {
       // shop info is optional here (a kitchen-only seller has no shop)
     }
-    if (mounted) _loadStatuses();
-  }
 
-  void _loadStatuses() {
+    final all = SellerServices.all;
+    final checks = await Future.wait(all.map((s) async {
+      if (s.isActive == null) return true;
+      try {
+        return await s.isActive!();
+      } catch (_) {
+        return false;
+      }
+    }));
+
+    if (!mounted) return;
+    final activeList = <SellerService>[];
+    for (int i = 0; i < all.length; i++) {
+      if (checks[i]) activeList.add(all[i]);
+    }
+
     setState(() {
-      for (final s in SellerServices.all) {
+      _visibleServices = activeList;
+      _checkingModules = false;
+      for (final s in activeList) {
         if (s.status != null) _status[s.id] = s.status!();
       }
     });
@@ -238,17 +365,26 @@ class _ServiceChooserState extends State<ServiceChooser> {
               SliverToBoxAdapter(child: _header()),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-                sliver: SliverList.separated(
-                  itemCount: SellerServices.all.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) => _ServiceCard(
-                    service: SellerServices.all[i],
-                    status: _status[SellerServices.all[i].id],
-                    busy: _opening == SellerServices.all[i].id,
-                    disabled: _opening != null,
-                    onTap: () => _choose(SellerServices.all[i]),
-                  ),
-                ),
+                sliver: _checkingModules && _visibleServices.isEmpty
+                    ? const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 48),
+                          child: Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                        ),
+                      )
+                    : SliverList.separated(
+                        itemCount: _visibleServices.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (_, i) => _ServiceCard(
+                          service: _visibleServices[i],
+                          status: _status[_visibleServices[i].id],
+                          busy: _opening == _visibleServices[i].id,
+                          disabled: _opening != null,
+                          onTap: () => _choose(_visibleServices[i]),
+                        ),
+                      ),
               ),
               SliverFillRemaining(
                 hasScrollBody: false,
