@@ -207,8 +207,8 @@ class SellerServices {
 
   static Future<ServiceStatus?> _walletStatus() async {
     try {
-      final res = await WalletRepository().getBalance();
-      return ServiceStatus("Balance: ${res.balance}", MyTheme.green);
+      final res = await WalletRepository().getMasterSummary();
+      return ServiceStatus("Balance: ${res.formattedBalance}", MyTheme.green);
     } catch (_) {
       return null;
     }
@@ -385,6 +385,7 @@ class _ServiceChooserState extends State<ServiceChooser>
                     onWalletTap: walletService != null
                         ? () => _choose(walletService)
                         : null,
+                    onLogout: () => ChSession.signOut(context),
                   ),
                 ),
                 SliverPadding(
@@ -468,6 +469,7 @@ class _ChooserHeaderDelegate extends SliverPersistentHeaderDelegate {
   final bool walletBusy;
   final bool walletDisabled;
   final VoidCallback? onWalletTap;
+  final VoidCallback onLogout;
 
   const _ChooserHeaderDelegate({
     required this.topInset,
@@ -477,12 +479,13 @@ class _ChooserHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.walletBusy,
     required this.walletDisabled,
     required this.onWalletTap,
+    required this.onLogout,
   });
 
   bool get _hasWallet => walletService != null && onWalletTap != null;
 
   @override
-  double get minExtent => topInset + (_hasWallet ? 162.0 : 80.0);
+  double get minExtent => topInset + (_hasWallet ? 174.0 : 80.0);
 
   @override
   double get maxExtent => minExtent + _titleBlockHeight;
@@ -532,6 +535,30 @@ class _ChooserHeaderDelegate extends SliverPersistentHeaderDelegate {
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.body(
                       size: 16, weight: FontWeight.w600, color: Colors.white)),
+            ),
+            const SizedBox(width: 8),
+            TextButton.icon(
+              onPressed: walletDisabled ? null : onLogout,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: Colors.white.withValues(alpha: 0.14),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                minimumSize: const Size(0, 34),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              icon: const Icon(Icons.logout_rounded,
+                  size: 15, color: Colors.white),
+              label: const Text(
+                "Logout",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ]),
           ClipRect(

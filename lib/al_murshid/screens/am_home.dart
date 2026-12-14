@@ -11,6 +11,7 @@ import 'package:active_ecommerce_seller_app/app_theme.dart';
 import 'package:active_ecommerce_seller_app/custom/customDateTimes.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
 import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
+import 'package:active_ecommerce_seller_app/al_murshid/am_session.dart';
 import 'package:flutter/material.dart';
 
 /// Al Murshid Driver Home styled after Hal Al Mushkila (`HmHome`),
@@ -146,20 +147,31 @@ class _AmHomeScreenState extends State<AmHomeScreen>
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  CustomDateTime.getDayName,
-                  style: dateStyle.copyWith(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: TextButton.icon(
+                onPressed: () => AmSession.signOut(context),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: const Size(0, 32),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                icon: const Icon(Icons.logout_rounded,
+                    size: 15, color: Colors.white),
+                label: const Text(
+                  "Logout",
+                  style: TextStyle(
                     color: Colors.white,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(CustomDateTime.getDate, style: dateStyle),
-              ],
+              ),
             ),
           ),
         ],

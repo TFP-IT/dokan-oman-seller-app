@@ -8,6 +8,7 @@ import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_notificati
 import 'package:active_ecommerce_seller_app/hal_al_muskila/screens/hm_profile.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
 import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
+import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_session.dart';
 import 'package:flutter/material.dart';
 
 /// Main shell for Hal Al Mushkila Seller: 4-tab navigation with Cook Habibi visual design.
@@ -160,20 +161,31 @@ class _DashboardTab extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  CustomDateTime.getDayName,
-                  style: dateStyle.copyWith(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: TextButton.icon(
+                onPressed: () => HmSession.signOut(context),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: const Size(0, 32),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                icon: const Icon(Icons.logout_rounded,
+                    size: 15, color: Colors.white),
+                label: const Text(
+                  "Logout",
+                  style: TextStyle(
                     color: Colors.white,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(CustomDateTime.getDate, style: dateStyle),
-              ],
+              ),
             ),
           ),
         ],

@@ -10,6 +10,7 @@ import 'package:active_ecommerce_seller_app/meat_buddy/screens/mb_offer_form.dar
 import 'package:active_ecommerce_seller_app/meat_buddy/screens/mb_orders.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
 import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
+import 'package:active_ecommerce_seller_app/meat_buddy/mb_session.dart';
 import 'package:flutter/material.dart';
 
 class _MbHomeData {
@@ -86,20 +87,31 @@ class MbHomeScreen extends StatelessWidget {
                 color: Colors.white, size: 22),
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  CustomDateTime.getDayName,
-                  style: dateStyle.copyWith(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: TextButton.icon(
+                onPressed: () => MbSession.signOut(context),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: const Size(0, 32),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                icon: const Icon(Icons.logout_rounded,
+                    size: 15, color: Colors.white),
+                label: const Text(
+                  "Logout",
+                  style: TextStyle(
                     color: Colors.white,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(CustomDateTime.getDate, style: dateStyle),
-              ],
+              ),
             ),
           ),
         ],

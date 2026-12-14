@@ -8,6 +8,7 @@ import 'package:active_ecommerce_seller_app/asli_100/screens/asli_product_form.d
 import 'package:active_ecommerce_seller_app/asli_100/screens/asli_products.dart';
 import 'package:active_ecommerce_seller_app/custom/customDateTimes.dart';
 import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
+import 'package:active_ecommerce_seller_app/asli_100/asli_session.dart';
 import 'package:flutter/material.dart';
 
 /// Asli 100% Producer Dashboard matching Stitch `producer_home_dashboard_modern`.
@@ -251,24 +252,28 @@ class _AsliHomeState extends State<AsliHome> {
                   ),
                 ),
                 const Spacer(),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      CustomDateTime.getDayName,
-                      style: AsliTextStyles.badge(
-                        weight: AsliFontWeight.semiBold,
-                        color: Colors.white,
-                      ),
+                TextButton.icon(
+                  onPressed: () => AsliSession.signOut(context),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.14),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    minimumSize: const Size(0, 32),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                    Text(
-                      CustomDateTime.getDate,
-                      style: AsliTextStyles.badge(
-                        weight: AsliFontWeight.medium,
-                        color: AsliStitch.accent,
-                      ),
+                  ),
+                  icon: const Icon(Icons.logout_rounded,
+                      size: 15, color: Colors.white),
+                  label: const Text(
+                    "Logout",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),

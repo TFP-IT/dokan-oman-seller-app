@@ -3,6 +3,7 @@ import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_models.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_repository.dart';
 import 'package:active_ecommerce_seller_app/hal_al_muskila/hm_ui.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
+import 'package:active_ecommerce_seller_app/screens/master_wallet_screen.dart';
 import 'package:flutter/material.dart';
 
 /// Wallet-style earnings matching `ChEarningsScreen` 1-to-1.
@@ -43,7 +44,23 @@ class _HmEarningsScreenState extends State<HmEarningsScreen> {
     final e = _e;
     return Scaffold(
       backgroundColor: MyTheme.paper,
-      appBar: hmAppBar(context, "Earnings"),
+      appBar: hmAppBar(context, "Earnings", actions: [
+        IconButton(
+          tooltip: "Hal Al Mushkila Wallet",
+          icon: const Icon(Icons.account_balance_wallet_outlined,
+              color: Colors.white),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const MasterWalletScreen(
+                moduleId: 'hal_al_muskila',
+                moduleTitle: 'Hal Al Mushkila Wallet',
+                returnToChooser: false,
+              ),
+            ),
+          ),
+        ),
+      ]),
       body: e == null
           ? (_error != null
               ? HmErrorView(message: hmErrorText(_error!), onRetry: _load)

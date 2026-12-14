@@ -16,6 +16,8 @@ import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
 import 'package:active_ecommerce_seller_app/screens/profile.dart';
 
 import 'package:flutter/cupertino.dart';
+import 'package:active_ecommerce_seller_app/helpers/auth_helper.dart';
+import 'package:active_ecommerce_seller_app/screens/login.dart';
 import 'package:flutter/material.dart';
 import 'dart:ui';
 import 'package:flutter/services.dart';
@@ -203,16 +205,38 @@ class _MainState extends State<Main> {
       actions: [
         if (onDashboard)
           Padding(
-            padding: const EdgeInsetsDirectional.only(end: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(CustomDateTime.getDayName,
-                    style: dateStyle.copyWith(
-                        color: Colors.white, fontWeight: FontWeight.w600)),
-                Text(CustomDateTime.getDate, style: dateStyle),
-              ],
+            padding: const EdgeInsetsDirectional.only(end: 12),
+            child: Center(
+              child: TextButton.icon(
+                onPressed: () => AuthHelper().clearUserData().then((_) {
+                  if (!mounted) return;
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => Login()),
+                    (r) => false,
+                  );
+                }),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: const Size(0, 32),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                icon: const Icon(Icons.logout_rounded,
+                    size: 15, color: Colors.white),
+                label: const Text(
+                  "Logout",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ),
           ),
       ],

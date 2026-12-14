@@ -3,6 +3,7 @@ import 'package:active_ecommerce_seller_app/meat_buddy/mb_repository.dart';
 import 'package:active_ecommerce_seller_app/meat_buddy/mb_session.dart';
 import 'package:active_ecommerce_seller_app/meat_buddy/mb_ui.dart';
 import 'package:active_ecommerce_seller_app/meat_buddy/screens/mb_order_detail.dart';
+import 'package:active_ecommerce_seller_app/screens/master_wallet_screen.dart';
 import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
 import 'package:flutter/material.dart';
 
@@ -59,6 +60,25 @@ class MbFarmScreen extends StatelessWidget {
               MbRow("Waiting for delivery", mbMoney(e.pending)),
               if (e.commissionTotal > 0)
                 MbRow("Dokan commission so far", mbMoney(e.commissionTotal)),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const MasterWalletScreen(
+                        moduleId: 'meat_buddy',
+                        moduleTitle: 'Meat Buddy Wallet',
+                        returnToChooser: false,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.account_balance_wallet_outlined,
+                      size: 18),
+                  label: const Text("Meat Buddy Wallet"),
+                ),
+              ),
             ],
           ),
         ),

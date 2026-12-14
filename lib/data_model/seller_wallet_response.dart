@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:active_ecommerce_seller_app/data_model/commission_history_response.dart';
 
 class SellerWalletBalance {
   final String balance;
@@ -23,6 +24,7 @@ class WalletTransaction {
   final String approvalString;
   final String date;
   final String? details;
+  final String? moduleTag;
 
   const WalletTransaction({
     required this.amount,
@@ -30,6 +32,7 @@ class WalletTransaction {
     required this.approvalString,
     required this.date,
     this.details,
+    this.moduleTag,
   });
 
   bool get isDebit {
@@ -52,6 +55,7 @@ class WalletTransaction {
           '',
       date: json['date']?.toString() ?? json['created_at']?.toString() ?? '',
       details: json['payment_details']?.toString(),
+      moduleTag: json['module']?.toString(),
     );
   }
 }
@@ -106,3 +110,43 @@ class WalletHistoryResponse {
   }
 }
 
+class ModuleWalletBreakdown {
+  final String id;
+  final String title;
+  final double balance;
+  final double netCredited;
+  final double commissionDeducted;
+
+  const ModuleWalletBreakdown({
+    required this.id,
+    required this.title,
+    required this.balance,
+    required this.netCredited,
+    required this.commissionDeducted,
+  });
+}
+
+class MasterWalletSummary {
+  final double totalBalance;
+  final double totalNetCredited;
+  final double totalCommission;
+  final String currency;
+  final String lastActivity;
+  final List<ModuleWalletBreakdown> modules;
+  final List<WalletTransaction> transactions;
+  final List<Commission> commissions;
+
+  const MasterWalletSummary({
+    required this.totalBalance,
+    required this.totalNetCredited,
+    required this.totalCommission,
+    required this.currency,
+    required this.lastActivity,
+    required this.modules,
+    required this.transactions,
+    required this.commissions,
+  });
+
+  String get formattedBalance =>
+      '$currency ${totalBalance.toStringAsFixed(3)}';
+}

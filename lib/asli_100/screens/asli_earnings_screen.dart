@@ -2,6 +2,7 @@ import 'package:active_ecommerce_seller_app/asli_100/asli_models.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_repository.dart';
 import 'package:active_ecommerce_seller_app/asli_100/asli_ui.dart';
 import 'package:active_ecommerce_seller_app/asli_100/screens/asli_order_detail.dart';
+import 'package:active_ecommerce_seller_app/screens/master_wallet_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -100,12 +101,43 @@ class _AsliEarningsScreenState extends State<AsliEarningsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              "Balance due to you",
-                              style: AsliTextStyles.body(
-                                weight: AsliFontWeight.semiBold,
-                                color: AsliStitch.accent,
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  "Balance due to you",
+                                  style: AsliTextStyles.body(
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const MasterWalletScreen(
+                                        moduleId: 'asli_100',
+                                        moduleTitle: 'Asli 100% Wallet',
+                                        returnToChooser: false,
+                                      ),
+                                    ),
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    backgroundColor:
+                                        Colors.white.withValues(alpha: 0.14),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 4),
+                                    minimumSize: const Size(0, 30),
+                                  ),
+                                  icon: const Icon(
+                                      Icons.account_balance_wallet_outlined,
+                                      size: 15,
+                                      color: Colors.white),
+                                  label: const Text("Wallet",
+                                      style: TextStyle(
+                                          color: Colors.white, fontSize: 12)),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 8),
                             Text(

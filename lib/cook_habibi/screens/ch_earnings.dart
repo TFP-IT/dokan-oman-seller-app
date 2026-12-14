@@ -3,6 +3,7 @@ import 'package:active_ecommerce_seller_app/cook_habibi/ch_models.dart';
 import 'package:active_ecommerce_seller_app/cook_habibi/ch_repository.dart';
 import 'package:active_ecommerce_seller_app/cook_habibi/ch_ui.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
+import 'package:active_ecommerce_seller_app/screens/master_wallet_screen.dart';
 import 'package:flutter/material.dart';
 
 /// Wallet-style earnings (guide §9). Payouts are made by the admin office.
@@ -41,7 +42,23 @@ class _ChEarningsScreenState extends State<ChEarningsScreen> {
     final e = _e;
     return Scaffold(
       backgroundColor: MyTheme.paper,
-      appBar: chAppBar(context, "Earnings"),
+      appBar: chAppBar(context, "Earnings", actions: [
+        IconButton(
+          tooltip: "Cook Habibi Wallet",
+          icon: const Icon(Icons.account_balance_wallet_outlined,
+              color: Colors.white),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const MasterWalletScreen(
+                moduleId: 'cook_habibi',
+                moduleTitle: 'Cook Habibi Wallet',
+                returnToChooser: false,
+              ),
+            ),
+          ),
+        ),
+      ]),
       body: e == null
           ? (_error != null
               ? ChErrorView(message: chErrorText(_error!), onRetry: _load)

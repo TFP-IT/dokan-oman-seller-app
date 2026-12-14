@@ -6,6 +6,7 @@ import 'package:active_ecommerce_seller_app/al_murshid/am_ui.dart';
 import 'package:active_ecommerce_seller_app/al_murshid/screens/am_trip_detail.dart';
 import 'package:active_ecommerce_seller_app/app_theme.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
+import 'package:active_ecommerce_seller_app/screens/master_wallet_screen.dart';
 import 'package:flutter/material.dart';
 
 /// Record of completed trips & earnings (`GET /earnings`).
@@ -155,6 +156,21 @@ class _AmEarningsScreenState extends State<AmEarningsScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
+        OutlinedButton.icon(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const MasterWalletScreen(
+                moduleId: 'al_murshid',
+                moduleTitle: 'Al Murshid Wallet',
+                returnToChooser: false,
+              ),
+            ),
+          ),
+          icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+          label: const Text("Al Murshid Wallet"),
+        ),
+        const SizedBox(height: 10),
         _periodSelector(),
         if (_period == "custom" && _from != null && _to != null) ...[
           const SizedBox(height: 8),

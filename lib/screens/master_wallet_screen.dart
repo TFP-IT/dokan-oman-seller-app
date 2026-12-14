@@ -1,14 +1,22 @@
 import 'package:active_ecommerce_seller_app/data_model/commission_history_response.dart';
 import 'package:active_ecommerce_seller_app/data_model/seller_wallet_response.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
-import 'package:active_ecommerce_seller_app/repositories/commission_repository.dart';
 import 'package:active_ecommerce_seller_app/repositories/wallet_repository.dart';
 import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class MasterWalletScreen extends StatefulWidget {
-  const MasterWalletScreen({super.key});
+  final String? moduleId;
+  final String? moduleTitle;
+  final bool returnToChooser;
+
+  const MasterWalletScreen({
+    super.key,
+    this.moduleId,
+    this.moduleTitle,
+    this.returnToChooser = true,
+  });
 
   @override
   State<MasterWalletScreen> createState() => _MasterWalletScreenState();
@@ -18,25 +26,10 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   final WalletRepository _walletRepo = WalletRepository();
-  final CommissionRepository _commissionRepo = CommissionRepository();
 
-  SellerWalletBalance? _balance;
-  bool _loadingBalance = true;
-  String? _balanceError;
-
-  final List<WalletTransaction> _transactions = [];
-  bool _loadingTx = true;
-  bool _loadingMoreTx = false;
-  int _txPage = 1;
-  bool _txHasMore = false;
-  String? _txError;
-
-  final List<Commission> _commissions = [];
-  bool _loadingComm = true;
-  bool _loadingMoreComm = false;
-  int _commPage = 1;
-  bool _commHasMore = false;
-  String? _commError;
+  MasterWalletSummary? _summary;
+  bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -52,106 +45,34 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
   }
 
   Future<void> _refreshAll() async {
-    await Future.wait([
-      _loadBalance(),
-      _loadTransactions(reset: true),
-      _loadCommissions(reset: true),
-    ]);
-  }
-
-  Future<void> _loadBalance() async {
     if (mounted) {
       setState(() {
-        _loadingBalance = _balance == null;
-        _balanceError = null;
+        _loading = _summary == null;
+        _error = null;
       });
     }
     try {
-      final res = await _walletRepo.getBalance();
+      final res =
+          await _walletRepo.getMasterSummary(moduleId: widget.moduleId);
       if (!mounted) return;
       setState(() {
-        _balance = res;
-        _loadingBalance = false;
+        _summary = res;
+        _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _balanceError = e.toString().replaceFirst('Exception: ', '');
-        _loadingBalance = false;
+        _error = e.toString().replaceFirst('Exception: ', '');
+        _loading = false;
       });
     }
   }
 
-  Future<void> _loadTransactions({bool reset = false}) async {
-    if (reset) {
-      _txPage = 1;
-      if (mounted) {
-        setState(() {
-          _loadingTx = true;
-          _txError = null;
-        });
-      }
+  void _handleBack() {
+    if (widget.returnToChooser) {
+      ServiceChooser.open(context);
     } else {
-      if (_loadingMoreTx || !_txHasMore) return;
-      if (mounted) setState(() => _loadingMoreTx = true);
-    }
-
-    try {
-      final res = await _walletRepo.getHistory(page: _txPage);
-      if (!mounted) return;
-      setState(() {
-        if (reset) _transactions.clear();
-        _transactions.addAll(res.items);
-        _txHasMore = res.hasMore;
-        _txPage++;
-        _loadingTx = false;
-        _loadingMoreTx = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _txError = e.toString().replaceFirst('Exception: ', '');
-        _loadingTx = false;
-        _loadingMoreTx = false;
-      });
-    }
-  }
-
-  Future<void> _loadCommissions({bool reset = false}) async {
-    if (reset) {
-      _commPage = 1;
-      if (mounted) {
-        setState(() {
-          _loadingComm = true;
-          _commError = null;
-        });
-      }
-    } else {
-      if (_loadingMoreComm || !_commHasMore) return;
-      if (mounted) setState(() => _loadingMoreComm = true);
-    }
-
-    try {
-      final res = await _commissionRepo.getList(page: _commPage);
-      if (!mounted) return;
-      final items = res.data ?? <Commission>[];
-      final current = res.meta?.currentPage ?? _commPage;
-      final last = res.meta?.lastPage ?? _commPage;
-      setState(() {
-        if (reset) _commissions.clear();
-        _commissions.addAll(items);
-        _commHasMore = current < last;
-        _commPage++;
-        _loadingComm = false;
-        _loadingMoreComm = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _commError = e.toString().replaceFirst('Exception: ', '');
-        _loadingComm = false;
-        _loadingMoreComm = false;
-      });
+      Navigator.of(context).pop();
     }
   }
 
@@ -165,25 +86,19 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
         .join(' ');
   }
 
-  double _parseNumeric(dynamic raw) {
-    if (raw == null) return 0;
-    final cleaned = raw.toString().replaceAll(RegExp(r'[^0-9.\-]'), '');
-    return double.tryParse(cleaned) ?? 0;
-  }
-
   @override
   Widget build(BuildContext context) {
-    double totalCommission = 0;
-    double totalNetEarning = 0;
-    for (final c in _commissions) {
-      totalCommission += _parseNumeric(c.adminCommission);
-      totalNetEarning += _parseNumeric(c.sellerEarning);
-    }
+    final s = _summary;
+    final title = widget.moduleTitle ?? 'Master Wallet';
+    final scopeLabel = widget.moduleId == null
+        ? 'ALL MODULES ACCUMULATED BALANCE'
+        : '${(widget.moduleTitle ?? widget.moduleId!).toUpperCase()} BALANCE';
+    final currency = s?.currency ?? 'OMR';
 
     return PopScope(
-      canPop: false,
+      canPop: !widget.returnToChooser,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) ServiceChooser.open(context);
+        if (!didPop && widget.returnToChooser) ServiceChooser.open(context);
       },
       child: Scaffold(
         backgroundColor: MyTheme.paper,
@@ -202,11 +117,11 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
               color: Colors.white,
               size: 20,
             ),
-            onPressed: () => ServiceChooser.open(context),
+            onPressed: _handleBack,
           ),
-          title: const Text(
-            'Master Wallet',
-            style: TextStyle(
+          title: Text(
+            title,
+            style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w700,
               fontSize: 18,
@@ -279,7 +194,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'ALL MODULES ACCUMULATED BALANCE',
+                            scopeLabel,
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.85),
                               fontSize: 11,
@@ -291,7 +206,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                       ],
                     ),
                     const SizedBox(height: 14),
-                    if (_loadingBalance)
+                    if (_loading)
                       const SizedBox(
                         height: 30,
                         width: 30,
@@ -300,9 +215,9 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                           color: Colors.white,
                         ),
                       )
-                    else if (_balanceError != null)
+                    else if (_error != null)
                       Text(
-                        _balanceError!,
+                        _error!,
                         style: const TextStyle(
                           color: Colors.amberAccent,
                           fontSize: 13,
@@ -310,7 +225,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                       )
                     else
                       Text(
-                        _balance?.balance ?? '0.000',
+                        s?.formattedBalance ?? '$currency 0.000',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 32,
@@ -328,7 +243,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          'Last activity: ${_balance?.lastRecharged ?? 'Not Available'}',
+                          'Last activity: ${s?.lastActivity ?? 'Not Available'}',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.78),
                             fontSize: 12,
@@ -343,7 +258,8 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                           child: _SummaryPill(
                             icon: Icons.south_west_rounded,
                             label: 'Net Credited',
-                            value: '+${totalNetEarning.toStringAsFixed(3)}',
+                            value:
+                                '+${(s?.totalNetCredited ?? 0).toStringAsFixed(3)}',
                             color: const Color(0xFF4ADE80),
                           ),
                         ),
@@ -352,12 +268,45 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                           child: _SummaryPill(
                             icon: Icons.percent_rounded,
                             label: 'Commission',
-                            value: '-${totalCommission.toStringAsFixed(3)}',
+                            value:
+                                '-${(s?.totalCommission ?? 0).toStringAsFixed(3)}',
                             color: const Color(0xFFFBBF24),
                           ),
                         ),
                       ],
                     ),
+                    if (widget.moduleId == null &&
+                        s != null &&
+                        s.modules.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final m in s.modules)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '${m.title}: $currency ${m.balance.toStringAsFixed(3)}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -397,8 +346,8 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
               child: TabBarView(
                 controller: _tabController,
                 children: [
-                  _buildTransactionsTab(),
-                  _buildCommissionsTab(),
+                  _buildTransactionsTab(s?.transactions ?? const []),
+                  _buildCommissionsTab(s?.commissions ?? const []),
                 ],
               ),
             ),
@@ -408,20 +357,20 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
     );
   }
 
-  Widget _buildTransactionsTab() {
-    if (_loadingTx) {
+  Widget _buildTransactionsTab(List<WalletTransaction> transactions) {
+    if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_txError != null && _transactions.isEmpty) {
+    if (_error != null && transactions.isEmpty) {
       return _ErrorEmpty(
         icon: Icons.cloud_off_outlined,
-        message: _txError!,
-        onRetry: () => _loadTransactions(reset: true),
+        message: _error!,
+        onRetry: _refreshAll,
       );
     }
-    if (_transactions.isEmpty) {
+    if (transactions.isEmpty) {
       return RefreshIndicator(
-        onRefresh: () => _loadTransactions(reset: true),
+        onRefresh: _refreshAll,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
@@ -441,30 +390,14 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
     }
 
     return RefreshIndicator(
-      onRefresh: () => _loadTransactions(reset: true),
+      onRefresh: _refreshAll,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        itemCount: _transactions.length + (_txHasMore ? 1 : 0),
+        itemCount: transactions.length,
         separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (_, index) {
-          if (index == _transactions.length) {
-            return Center(
-              child: TextButton(
-                onPressed: _loadingMoreTx
-                    ? null
-                    : () => _loadTransactions(reset: false),
-                child: _loadingMoreTx
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Load more'),
-              ),
-            );
-          }
-          final tx = _transactions[index];
+          final tx = transactions[index];
           final isDebit = tx.isDebit;
           final color = isDebit ? MyTheme.red : MyTheme.green;
           return Container(
@@ -513,7 +446,11 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        tx.date,
+                        [
+                          if (tx.moduleTag != null && tx.moduleTag!.isNotEmpty)
+                            tx.moduleTag!,
+                          if (tx.date.isNotEmpty) tx.date,
+                        ].join(' • '),
                         style: TextStyle(
                           fontSize: 12,
                           color: MyTheme.dark_grey,
@@ -562,20 +499,20 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
     );
   }
 
-  Widget _buildCommissionsTab() {
-    if (_loadingComm) {
+  Widget _buildCommissionsTab(List<Commission> commissions) {
+    if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_commError != null && _commissions.isEmpty) {
+    if (_error != null && commissions.isEmpty) {
       return _ErrorEmpty(
         icon: Icons.cloud_off_outlined,
-        message: _commError!,
-        onRetry: () => _loadCommissions(reset: true),
+        message: _error!,
+        onRetry: _refreshAll,
       );
     }
-    if (_commissions.isEmpty) {
+    if (commissions.isEmpty) {
       return RefreshIndicator(
-        onRefresh: () => _loadCommissions(reset: true),
+        onRefresh: _refreshAll,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
@@ -594,30 +531,14 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
     }
 
     return RefreshIndicator(
-      onRefresh: () => _loadCommissions(reset: true),
+      onRefresh: _refreshAll,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        itemCount: _commissions.length + (_commHasMore ? 1 : 0),
+        itemCount: commissions.length,
         separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (_, index) {
-          if (index == _commissions.length) {
-            return Center(
-              child: TextButton(
-                onPressed: _loadingMoreComm
-                    ? null
-                    : () => _loadCommissions(reset: false),
-                child: _loadingMoreComm
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Load more'),
-              ),
-            );
-          }
-          final item = _commissions[index];
+          final item = commissions[index];
           return Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(

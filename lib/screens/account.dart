@@ -15,6 +15,7 @@ import 'package:active_ecommerce_seller_app/screens/change_language.dart';
 import 'package:active_ecommerce_seller_app/screens/commission_history.dart';
 import 'package:active_ecommerce_seller_app/screens/login.dart';
 import 'package:active_ecommerce_seller_app/screens/main.dart';
+import 'package:active_ecommerce_seller_app/screens/master_wallet_screen.dart';
 import 'package:active_ecommerce_seller_app/screens/orders.dart';
 import 'package:active_ecommerce_seller_app/screens/product/products.dart';
 import 'package:active_ecommerce_seller_app/screens/profile.dart';
@@ -645,6 +646,42 @@ class _AccountState extends State<Account> with TickerProviderStateMixin {
                 ),
               ),
             ),
+          SizedBox(
+            height: 50,
+            child: Buttons(
+              onPressed: () {
+                MyTransaction(context: context).push(const MasterWalletScreen(
+                  moduleId: 'ecommerce',
+                  moduleTitle: 'E-commerce Wallet',
+                  returnToChooser: false,
+                ));
+              },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.account_balance_wallet_outlined,
+                          size: 16, color: MyTheme.app_accent_border),
+                      const SizedBox(width: 26),
+                      Text(
+                        'E-commerce Wallet',
+                        style: AppTheme.body(
+                            size: 15,
+                            weight: FontWeight.w500,
+                            color: MyTheme.white),
+                      ),
+                    ],
+                  ),
+                  const Icon(
+                    Icons.navigate_next_rounded,
+                    size: 20,
+                    color: Color(0x73FFFFFF),
+                  )
+                ],
+              ),
+            ),
+          ),
           SizedBox(
             height: 50,
             child: Buttons(

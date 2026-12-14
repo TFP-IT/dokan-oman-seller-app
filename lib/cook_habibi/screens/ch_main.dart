@@ -3,6 +3,7 @@ import 'package:active_ecommerce_seller_app/cook_habibi/screens/ch_kitchen_home.
 import 'package:active_ecommerce_seller_app/custom/customDateTimes.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
 import 'package:active_ecommerce_seller_app/screens/service_chooser.dart';
+import 'package:active_ecommerce_seller_app/cook_habibi/ch_session.dart';
 import 'package:flutter/material.dart';
 
 /// Cook Habibi's own dashboard screen (opened from the service chooser).
@@ -37,17 +38,32 @@ class ChMain extends StatelessWidget {
               style: AppTheme.body(
                   size: 18, weight: FontWeight.w600, color: Colors.white)),
           actions: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(CustomDateTime.getDayName,
-                    style: dateStyle.copyWith(
-                        color: Colors.white, fontWeight: FontWeight.w600)),
-                Text(CustomDateTime.getDate, style: dateStyle),
-              ],
+            Center(
+              child: TextButton.icon(
+                onPressed: () => ChSession.signOut(context),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: const Size(0, 32),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                icon: const Icon(Icons.logout_rounded,
+                    size: 15, color: Colors.white),
+                label: const Text(
+                  "Logout",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
           ],
         ),
         body: const ChKitchenHome(),
