@@ -29,9 +29,10 @@ class MbHomeScreen extends StatelessWidget {
 
   static Future<_MbHomeData> _loadHome() async {
     final dashFuture = MbRepository.dashboard();
-    final liveFuture = MbRepository.groups("live", 1)
-        .then((p) => p.items)
-        .catchError((_) => <MbGroup>[]);
+    final liveFuture = MbRepository.groups(
+      "live",
+      1,
+    ).then((p) => p.items).catchError((_) => <MbGroup>[]);
 
     final dash = await dashFuture;
     final live = await liveFuture;
@@ -44,15 +45,17 @@ class MbHomeScreen extends StatelessWidget {
   EdgeInsets get _gutter => const EdgeInsets.symmetric(horizontal: 16);
 
   BoxDecoration get _surface => BoxDecoration(
-        color: MyTheme.white,
-        borderRadius: BorderRadius.circular(MyTheme.radius_card),
-        border: Border.all(color: MyTheme.hairline),
-      );
+    color: MyTheme.white,
+    borderRadius: BorderRadius.circular(MyTheme.radius_card),
+    border: Border.all(color: MyTheme.hairline),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final dateStyle =
-        AppTheme.body(size: 11, color: Colors.white.withValues(alpha: 0.72));
+    final dateStyle = AppTheme.body(
+      size: 11,
+      color: Colors.white.withValues(alpha: 0.72),
+    );
 
     return Scaffold(
       backgroundColor: MyTheme.paper,
@@ -63,12 +66,7 @@ class MbHomeScreen extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         systemOverlayStyle: AppTheme.darkStatusBar,
-        titleSpacing: 4,
-        leading: IconButton(
-          tooltip: "Switch dashboard",
-          onPressed: () => ServiceChooser.open(context),
-          icon: const Icon(Icons.apps_rounded, color: Colors.white),
-        ),
+        titleSpacing: 16,
         title: Text(
           MbApi.demo ? "Meat Buddy (demo)" : "Meat Buddy",
           overflow: TextOverflow.ellipsis,
@@ -81,10 +79,20 @@ class MbHomeScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: "Add an animal",
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const MbOfferForm())),
-            icon: const Icon(Icons.add_circle_outline_rounded,
-                color: Colors.white, size: 22),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MbOfferForm()),
+            ),
+            icon: const Icon(
+              Icons.add_circle_outline_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
+          ),
+          IconButton(
+            tooltip: "Switch dashboard",
+            onPressed: () => ServiceChooser.open(context),
+            icon: const Icon(Icons.apps_rounded, color: Colors.white),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -94,15 +102,20 @@ class MbHomeScreen extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: Colors.white.withValues(alpha: 0.14),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   minimumSize: const Size(0, 32),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-                icon: const Icon(Icons.logout_rounded,
-                    size: 15, color: Colors.white),
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  size: 15,
+                  color: Colors.white,
+                ),
                 label: const Text(
                   "Logout",
                   style: TextStyle(
@@ -182,39 +195,39 @@ class MbHomeScreen extends StatelessWidget {
   }
 
   Widget _figure(String value, TextStyle style) => FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(value, maxLines: 1, style: style),
-      );
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Text(value, maxLines: 1, style: style),
+  );
 
   Widget _hero(MbDashboard d) {
     Widget stat(String label, String value, int tab) => Expanded(
-          child: InkWell(
-            onTap: () => onSwitchTab(tab),
-            splashColor: Colors.white24,
-            borderRadius: BorderRadius.circular(MyTheme.radius_control),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _figure(value, AppTheme.figure(30, color: Colors.white)),
-                  const SizedBox(height: 2),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.body(
-                      size: 13.5,
-                      weight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                  ),
-                ],
+      child: InkWell(
+        onTap: () => onSwitchTab(tab),
+        splashColor: Colors.white24,
+        borderRadius: BorderRadius.circular(MyTheme.radius_control),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _figure(value, AppTheme.figure(30, color: Colors.white)),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.body(
+                  size: 13.5,
+                  weight: FontWeight.w600,
+                  color: Colors.white.withValues(alpha: 0.85),
+                ),
               ),
-            ),
+            ],
           ),
-        );
+        ),
+      ),
+    );
 
     return Container(
       color: MyTheme.navy,
@@ -325,8 +338,7 @@ class MbHomeScreen extends StatelessWidget {
           ? BoxDecoration(
               color: MyTheme.amber_soft,
               borderRadius: BorderRadius.circular(MyTheme.radius_card),
-              border: Border.all(
-                  color: MyTheme.amber.withValues(alpha: 0.45)),
+              border: Border.all(color: MyTheme.amber.withValues(alpha: 0.45)),
             )
           : _surface,
       child: Row(
@@ -355,17 +367,17 @@ class MbHomeScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  empty
-                      ? "Add an animal so customer groups can vote for you."
-                      : "Groups vote on your listed price, then bargain in chat.",
+                  empty ? "Add an animal so customer groups can vote for you." : "Groups vote on your listed price, then bargain in chat.",
                   style: AppTheme.body(size: 13, color: MyTheme.dark_grey),
                 ),
               ],
             ),
           ),
           TextButton(
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const MbOfferForm())),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MbOfferForm()),
+            ),
             child: Text(
               "Add",
               style: AppTheme.body(
@@ -381,52 +393,51 @@ class MbHomeScreen extends StatelessWidget {
   }
 
   Widget _sectionTitle(String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
-        child: Text(
-          text,
-          style: AppTheme.body(
-            size: 18,
-            weight: FontWeight.w600,
-            color: MyTheme.navy,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
+    child: Text(
+      text,
+      style: AppTheme.body(
+        size: 18,
+        weight: FontWeight.w600,
+        color: MyTheme.navy,
+      ),
+    ),
+  );
 
   Widget _shortcuts(BuildContext context) {
     Widget tile(IconData icon, String label, VoidCallback onTap) => Expanded(
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(MyTheme.radius_control),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Column(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: MyTheme.blue_tint,
-                      borderRadius:
-                          BorderRadius.circular(MyTheme.radius_control),
-                    ),
-                    child: Icon(icon, color: MyTheme.navy),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.body(
-                      size: 13,
-                      weight: FontWeight.w500,
-                      color: MyTheme.ink,
-                    ),
-                  ),
-                ],
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(MyTheme.radius_control),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: MyTheme.blue_tint,
+                  borderRadius: BorderRadius.circular(MyTheme.radius_control),
+                ),
+                child: Icon(icon, color: MyTheme.navy),
               ),
-            ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.body(
+                  size: 13,
+                  weight: FontWeight.w500,
+                  color: MyTheme.ink,
+                ),
+              ),
+            ],
           ),
-        );
+        ),
+      ),
+    );
 
     final row1 = [
       (Icons.pets_outlined, "Animals", () => onSwitchTab(1)),
@@ -440,13 +451,11 @@ class MbHomeScreen extends StatelessWidget {
         Icons.add_circle_outline_rounded,
         "Add animal",
         () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => const MbOfferForm())),
+          context,
+          MaterialPageRoute(builder: (_) => const MbOfferForm()),
+        ),
       ),
-      (
-        Icons.apps_rounded,
-        "Services",
-        () => ServiceChooser.open(context),
-      ),
+      (Icons.apps_rounded, "Services", () => ServiceChooser.open(context)),
     ];
 
     return Container(
@@ -455,14 +464,14 @@ class MbHomeScreen extends StatelessWidget {
       decoration: _surface,
       child: Column(
         children: [
-          Row(children: [
-            for (final it in row1) tile(it.$1, it.$2, it.$3),
-          ]),
-          Row(children: [
-            for (final it in row2) tile(it.$1, it.$2, it.$3),
-            const Expanded(child: SizedBox.shrink()),
-            const Expanded(child: SizedBox.shrink()),
-          ]),
+          Row(children: [for (final it in row1) tile(it.$1, it.$2, it.$3)]),
+          Row(
+            children: [
+              for (final it in row2) tile(it.$1, it.$2, it.$3),
+              const Expanded(child: SizedBox.shrink()),
+              const Expanded(child: SizedBox.shrink()),
+            ],
+          ),
         ],
       ),
     );
@@ -503,8 +512,11 @@ class _TalkingGroupCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chat_bubble_outline_rounded,
-                  color: MyTheme.navy, size: 20),
+              const Icon(
+                Icons.chat_bubble_outline_rounded,
+                color: MyTheme.navy,
+                size: 20,
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -519,9 +531,11 @@ class _TalkingGroupCard extends StatelessWidget {
                       : left,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: mbText(12.5,
-                      weight: g.mustAnswer ? FontWeight.w700 : FontWeight.w400,
-                      color: g.mustAnswer ? MyTheme.ink : MbColors.muted),
+                  style: mbText(
+                    12.5,
+                    weight: g.mustAnswer ? FontWeight.w700 : FontWeight.w400,
+                    color: g.mustAnswer ? MyTheme.ink : MbColors.muted,
+                  ),
                 ),
               ),
             ],

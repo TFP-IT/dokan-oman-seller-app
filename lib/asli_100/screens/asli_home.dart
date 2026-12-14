@@ -222,36 +222,19 @@ class _AsliHomeState extends State<AsliHome> {
             ),
             child: Row(
               children: [
-                InkWell(
-                  onTap: () => ServiceChooser.open(context),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.grid_view_rounded,
-                          size: 20,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        "Asli 100%",
-                        style: AsliTextStyles.appBarTitle(
-                          compact: false,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                Text(
+                  "Asli 100%",
+                  style: AsliTextStyles.appBarTitle(
+                    compact: false,
+                    color: Colors.white,
                   ),
                 ),
                 const Spacer(),
+                IconButton(
+                  tooltip: "Switch dashboard",
+                  onPressed: () => ServiceChooser.open(context),
+                  icon: const Icon(Icons.apps_rounded, color: Colors.white),
+                ),
                 TextButton.icon(
                   onPressed: () => AsliSession.signOut(context),
                   style: TextButton.styleFrom(

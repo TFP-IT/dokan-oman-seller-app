@@ -12,8 +12,10 @@ class ChMain extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStyle =
-        AppTheme.body(size: 12, color: Colors.white.withValues(alpha: 0.72));
+    final dateStyle = AppTheme.body(
+      size: 12,
+      color: Colors.white.withValues(alpha: 0.72),
+    );
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -28,31 +30,41 @@ class ChMain extends StatelessWidget {
           elevation: 0,
           scrolledUnderElevation: 0,
           systemOverlayStyle: AppTheme.darkStatusBar,
-          titleSpacing: 4,
-          leading: IconButton(
-            tooltip: "Switch dashboard",
-            icon: const Icon(Icons.apps_rounded, color: Colors.white),
-            onPressed: () => ServiceChooser.open(context),
+          titleSpacing: 16,
+          title: Text(
+            "Cook Habibi",
+            style: AppTheme.body(
+              size: 18,
+              weight: FontWeight.w600,
+              color: Colors.white,
+            ),
           ),
-          title: Text("Cook Habibi",
-              style: AppTheme.body(
-                  size: 18, weight: FontWeight.w600, color: Colors.white)),
           actions: [
+            IconButton(
+              tooltip: "Switch dashboard",
+              icon: const Icon(Icons.apps_rounded, color: Colors.white),
+              onPressed: () => ServiceChooser.open(context),
+            ),
             Center(
               child: TextButton.icon(
                 onPressed: () => ChSession.signOut(context),
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: Colors.white.withValues(alpha: 0.14),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   minimumSize: const Size(0, 32),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-                icon: const Icon(Icons.logout_rounded,
-                    size: 15, color: Colors.white),
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  size: 15,
+                  color: Colors.white,
+                ),
                 label: const Text(
                   "Logout",
                   style: TextStyle(

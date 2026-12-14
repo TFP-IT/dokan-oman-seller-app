@@ -112,8 +112,10 @@ class _DashboardTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStyle =
-        AppTheme.body(size: 11, color: Colors.white.withValues(alpha: 0.72));
+    final dateStyle = AppTheme.body(
+      size: 11,
+      color: Colors.white.withValues(alpha: 0.72),
+    );
 
     return Scaffold(
       backgroundColor: MyTheme.paper,
@@ -124,12 +126,7 @@ class _DashboardTab extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         systemOverlayStyle: AppTheme.darkStatusBar,
-        titleSpacing: 4,
-        leading: IconButton(
-          tooltip: "Switch dashboard",
-          icon: const Icon(Icons.apps_rounded, color: Colors.white),
-          onPressed: () => ServiceChooser.open(context),
-        ),
+        titleSpacing: 16,
         title: Text(
           "Hal Al Mushkila",
           overflow: TextOverflow.ellipsis,
@@ -142,23 +139,32 @@ class _DashboardTab extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: "Notifications",
-            icon: const Icon(Icons.notifications_none_rounded,
-                color: Colors.white, size: 22),
+            icon: const Icon(
+              Icons.notifications_none_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => const HmNotificationsScreen(),
-              ),
+              MaterialPageRoute(builder: (_) => const HmNotificationsScreen()),
             ),
           ),
           IconButton(
             tooltip: "Messages",
-            icon: const Icon(Icons.chat_bubble_outline_rounded,
-                color: Colors.white, size: 21),
+            icon: const Icon(
+              Icons.chat_bubble_outline_rounded,
+              color: Colors.white,
+              size: 21,
+            ),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const HmChatScreen()),
             ),
+          ),
+          IconButton(
+            tooltip: "Switch dashboard",
+            icon: const Icon(Icons.apps_rounded, color: Colors.white),
+            onPressed: () => ServiceChooser.open(context),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -168,15 +174,20 @@ class _DashboardTab extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: Colors.white.withValues(alpha: 0.14),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   minimumSize: const Size(0, 32),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-                icon: const Icon(Icons.logout_rounded,
-                    size: 15, color: Colors.white),
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  size: 15,
+                  color: Colors.white,
+                ),
                 label: const Text(
                   "Logout",
                   style: TextStyle(
@@ -194,4 +205,3 @@ class _DashboardTab extends StatelessWidget {
     );
   }
 }
-

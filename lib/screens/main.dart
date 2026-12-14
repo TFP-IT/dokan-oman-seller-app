@@ -172,21 +172,9 @@ class _MainState extends State<Main> {
           : const Border(bottom: BorderSide(color: MyTheme.hairline)),
       titleSpacing: 16,
       title: onDashboard
-          ? Row(
-              children: [
-                IconButton(
-                  tooltip: "Switch dashboard",
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: const Icon(Icons.apps_rounded, color: Colors.white),
-                  onPressed: () => ServiceChooser.open(context),
-                ),
-                const SizedBox(width: 12),
-                Text(getTitle(),
-                    style: AppTheme.body(
-                        size: 18, weight: FontWeight.w600, color: Colors.white)),
-              ],
-            )
+          ? Text(getTitle(),
+              style: AppTheme.body(
+                  size: 18, weight: FontWeight.w600, color: Colors.white))
           : Row(
               children: [
                 BackChip(
@@ -203,7 +191,12 @@ class _MainState extends State<Main> {
               ],
             ),
       actions: [
-        if (onDashboard)
+        if (onDashboard) ...[
+          IconButton(
+            tooltip: "Switch dashboard",
+            icon: const Icon(Icons.apps_rounded, color: Colors.white),
+            onPressed: () => ServiceChooser.open(context),
+          ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 12),
             child: Center(
@@ -239,6 +232,7 @@ class _MainState extends State<Main> {
               ),
             ),
           ),
+        ],
       ],
     );
   }

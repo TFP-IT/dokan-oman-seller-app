@@ -105,10 +105,8 @@ class _AmHomeScreenState extends State<AmHomeScreen>
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => AmTripDetailScreen(
-          tripId: t.id,
-          canWork: _dash?.canWork ?? true,
-        ),
+        builder: (_) =>
+            AmTripDetailScreen(tripId: t.id, canWork: _dash?.canWork ?? true),
       ),
     );
     _load(silent: true);
@@ -118,8 +116,10 @@ class _AmHomeScreenState extends State<AmHomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final dateStyle =
-        AppTheme.body(size: 11, color: Colors.white.withValues(alpha: 0.72));
+    final dateStyle = AppTheme.body(
+      size: 11,
+      color: Colors.white.withValues(alpha: 0.72),
+    );
 
     return Scaffold(
       backgroundColor: MyTheme.paper,
@@ -130,12 +130,7 @@ class _AmHomeScreenState extends State<AmHomeScreen>
         elevation: 0,
         scrolledUnderElevation: 0,
         systemOverlayStyle: AppTheme.darkStatusBar,
-        titleSpacing: 4,
-        leading: IconButton(
-          tooltip: "Switch dashboard",
-          onPressed: () => ServiceChooser.open(context),
-          icon: const Icon(Icons.apps_rounded, color: Colors.white),
-        ),
+        titleSpacing: 16,
         title: Text(
           "Al Murshid Driver",
           overflow: TextOverflow.ellipsis,
@@ -146,6 +141,11 @@ class _AmHomeScreenState extends State<AmHomeScreen>
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: "Switch dashboard",
+            onPressed: () => ServiceChooser.open(context),
+            icon: const Icon(Icons.apps_rounded, color: Colors.white),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Center(
@@ -154,15 +154,20 @@ class _AmHomeScreenState extends State<AmHomeScreen>
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: Colors.white.withValues(alpha: 0.14),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   minimumSize: const Size(0, 32),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-                icon: const Icon(Icons.logout_rounded,
-                    size: 15, color: Colors.white),
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  size: 15,
+                  color: Colors.white,
+                ),
                 label: const Text(
                   "Logout",
                   style: TextStyle(
@@ -195,12 +200,16 @@ class _AmHomeScreenState extends State<AmHomeScreen>
                       Expanded(
                         child: Text(
                           amErrorText(_error!),
-                          style:
-                              AppTheme.body(size: 14, color: MyTheme.dark_grey),
+                          style: AppTheme.body(
+                            size: 14,
+                            color: MyTheme.dark_grey,
+                          ),
                         ),
                       ),
                       TextButton(
-                          onPressed: _load, child: const Text("Try again")),
+                        onPressed: _load,
+                        child: const Text("Try again"),
+                      ),
                     ],
                   ),
                 ),
@@ -300,32 +309,32 @@ class _AmHomeScreenState extends State<AmHomeScreen>
     final name = widget.statusOptions?.driver?.name ?? "";
 
     Widget stat(String label, String? value, VoidCallback onTap) => Expanded(
-          child: InkWell(
-            onTap: onTap,
-            splashColor: Colors.white24,
-            borderRadius: BorderRadius.circular(MyTheme.radius_control),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _figure(value, AppTheme.figure(30, color: Colors.white)),
-                  const SizedBox(height: 2),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.body(
-                      size: 13.5,
-                      weight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                  ),
-                ],
+      child: InkWell(
+        onTap: onTap,
+        splashColor: Colors.white24,
+        borderRadius: BorderRadius.circular(MyTheme.radius_control),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _figure(value, AppTheme.figure(30, color: Colors.white)),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.body(
+                  size: 13.5,
+                  weight: FontWeight.w600,
+                  color: Colors.white.withValues(alpha: 0.85),
+                ),
               ),
-            ),
+            ],
           ),
-        );
+        ),
+      ),
+    );
 
     return Container(
       color: MyTheme.navy,
@@ -436,31 +445,34 @@ class _AmHomeScreenState extends State<AmHomeScreen>
   }
 
   Widget _suspendedBanner() => Container(
-        margin: _gutter,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: MyTheme.amber_soft,
-          borderRadius: BorderRadius.circular(MyTheme.radius_card),
-          border: Border.all(color: MyTheme.amber.withValues(alpha: 0.5)),
+    margin: _gutter,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: MyTheme.amber_soft,
+      borderRadius: BorderRadius.circular(MyTheme.radius_card),
+      border: Border.all(color: MyTheme.amber.withValues(alpha: 0.5)),
+    ),
+    child: Row(
+      children: [
+        const Icon(
+          Icons.pause_circle_outline_rounded,
+          color: MyTheme.amber_ink,
+          size: 24,
         ),
-        child: Row(
-          children: [
-            const Icon(Icons.pause_circle_outline_rounded,
-                color: MyTheme.amber_ink, size: 24),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                "Your driver account is paused by Al Murshid. Read-only mode is active.",
-                style: AppTheme.body(
-                  size: 13.5,
-                  weight: FontWeight.w600,
-                  color: MyTheme.ink,
-                ),
-              ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            "Your driver account is paused by Al Murshid. Read-only mode is active.",
+            style: AppTheme.body(
+              size: 13.5,
+              weight: FontWeight.w600,
+              color: MyTheme.ink,
             ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _availabilityCard() {
     final av = _dash?.availability ?? "offline";
@@ -551,48 +563,48 @@ class _AmHomeScreenState extends State<AmHomeScreen>
   }
 
   Widget _timeOffBanner(AmTimeOff t) => Padding(
-        padding: _gutter,
-        child: AmCard(
-          color: MyTheme.blue_tint.withValues(alpha: 0.45),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => AmTimeOffScreen(canWork: _dash?.canWork ?? true),
+    padding: _gutter,
+    child: AmCard(
+      color: MyTheme.blue_tint.withValues(alpha: 0.45),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AmTimeOffScreen(canWork: _dash?.canWork ?? true),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.beach_access_outlined,
+            color: MyTheme.navy,
+            size: 22,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Time off: ${t.label}",
+                  style: AppTheme.body(
+                    size: 14,
+                    weight: FontWeight.w700,
+                    color: MyTheme.navy,
+                  ),
+                ),
+                if (t.note.isNotEmpty)
+                  Text(
+                    t.note,
+                    style: AppTheme.body(size: 12.5, color: MyTheme.dark_grey),
+                  ),
+              ],
             ),
           ),
-          child: Row(
-            children: [
-              const Icon(Icons.beach_access_outlined,
-                  color: MyTheme.navy, size: 22),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Time off: ${t.label}",
-                      style: AppTheme.body(
-                        size: 14,
-                        weight: FontWeight.w700,
-                        color: MyTheme.navy,
-                      ),
-                    ),
-                    if (t.note.isNotEmpty)
-                      Text(
-                        t.note,
-                        style: AppTheme.body(
-                          size: 12.5,
-                          color: MyTheme.dark_grey,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: MyTheme.navy),
-            ],
-          ),
-        ),
-      );
+          const Icon(Icons.chevron_right_rounded, color: MyTheme.navy),
+        ],
+      ),
+    ),
+  );
 
   Widget _sectionTitle(String text, {String? action, VoidCallback? onAction}) =>
       Padding(
@@ -616,39 +628,38 @@ class _AmHomeScreenState extends State<AmHomeScreen>
 
   Widget _shortcuts() {
     Widget tile(IconData icon, String label, VoidCallback onTap) => Expanded(
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(MyTheme.radius_control),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Column(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: MyTheme.blue_tint,
-                      borderRadius:
-                          BorderRadius.circular(MyTheme.radius_control),
-                    ),
-                    child: Icon(icon, color: MyTheme.navy),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.body(
-                      size: 13,
-                      weight: FontWeight.w500,
-                      color: MyTheme.ink,
-                    ),
-                  ),
-                ],
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(MyTheme.radius_control),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: MyTheme.blue_tint,
+                  borderRadius: BorderRadius.circular(MyTheme.radius_control),
+                ),
+                child: Icon(icon, color: MyTheme.navy),
               ),
-            ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.body(
+                  size: 13,
+                  weight: FontWeight.w500,
+                  color: MyTheme.ink,
+                ),
+              ),
+            ],
           ),
-        );
+        ),
+      ),
+    );
 
     final row1 = [
       (Icons.directions_car_outlined, "Trips", () => widget.onSwitchTab(1)),
@@ -656,14 +667,14 @@ class _AmHomeScreenState extends State<AmHomeScreen>
         Icons.sell_outlined,
         "Rates",
         () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AmRatesScreen(
-                  services: widget.statusOptions?.services ?? const [],
-                  canWork: _dash?.canWork ?? true,
-                ),
-              ),
+          context,
+          MaterialPageRoute(
+            builder: (_) => AmRatesScreen(
+              services: widget.statusOptions?.services ?? const [],
+              canWork: _dash?.canWork ?? true,
             ),
+          ),
+        ),
       ),
       (
         Icons.account_balance_wallet_outlined,
@@ -674,12 +685,11 @@ class _AmHomeScreenState extends State<AmHomeScreen>
         Icons.star_outline_rounded,
         "Reviews",
         () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    AmReviewsScreen(canWork: _dash?.canWork ?? true),
-              ),
-            ),
+          context,
+          MaterialPageRoute(
+            builder: (_) => AmReviewsScreen(canWork: _dash?.canWork ?? true),
+          ),
+        ),
       ),
     ];
 
@@ -688,12 +698,11 @@ class _AmHomeScreenState extends State<AmHomeScreen>
         Icons.event_busy_outlined,
         "Time Off",
         () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    AmTimeOffScreen(canWork: _dash?.canWork ?? true),
-              ),
-            ),
+          context,
+          MaterialPageRoute(
+            builder: (_) => AmTimeOffScreen(canWork: _dash?.canWork ?? true),
+          ),
+        ),
       ),
       (Icons.person_outline_rounded, "Profile", () => widget.onSwitchTab(3)),
     ];
@@ -705,11 +714,13 @@ class _AmHomeScreenState extends State<AmHomeScreen>
       child: Column(
         children: [
           Row(children: [for (final it in row1) tile(it.$1, it.$2, it.$3)]),
-          Row(children: [
-            for (final it in row2) tile(it.$1, it.$2, it.$3),
-            const Expanded(child: SizedBox.shrink()),
-            const Expanded(child: SizedBox.shrink()),
-          ]),
+          Row(
+            children: [
+              for (final it in row2) tile(it.$1, it.$2, it.$3),
+              const Expanded(child: SizedBox.shrink()),
+              const Expanded(child: SizedBox.shrink()),
+            ],
+          ),
         ],
       ),
     );
@@ -776,8 +787,7 @@ class AmTripCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              Icon(Icons.schedule_rounded,
-                  size: 14, color: MyTheme.dark_grey),
+              Icon(Icons.schedule_rounded, size: 14, color: MyTheme.dark_grey),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
@@ -793,8 +803,11 @@ class AmTripCard extends StatelessWidget {
             const SizedBox(height: 3),
             Row(
               children: [
-                Icon(Icons.location_on_outlined,
-                    size: 14, color: MyTheme.dark_grey),
+                Icon(
+                  Icons.location_on_outlined,
+                  size: 14,
+                  color: MyTheme.dark_grey,
+                ),
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
@@ -813,8 +826,11 @@ class AmTripCard extends StatelessWidget {
             const SizedBox(height: 3),
             Row(
               children: [
-                Icon(Icons.person_outline_rounded,
-                    size: 14, color: MyTheme.dark_grey),
+                Icon(
+                  Icons.person_outline_rounded,
+                  size: 14,
+                  color: MyTheme.dark_grey,
+                ),
                 const SizedBox(width: 5),
                 Text(
                   trip.customer.name,
