@@ -89,7 +89,7 @@ class _MasterWalletScreenState extends State<MasterWalletScreen>
   @override
   Widget build(BuildContext context) {
     final s = _summary;
-    final title = widget.moduleTitle ?? 'Master Wallet';
+    final title = widget.moduleTitle ?? 'Wallet';
     final scopeLabel = widget.moduleId == null
         ? 'ALL MODULES ACCUMULATED BALANCE'
         : '${(widget.moduleTitle ?? widget.moduleId!).toUpperCase()} BALANCE';
