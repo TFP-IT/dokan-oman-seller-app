@@ -371,7 +371,22 @@ class _ServiceChooserState extends State<ServiceChooser>
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverToBoxAdapter(child: _header(walletService)),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _ChooserHeaderDelegate(
+                    topInset: MediaQuery.of(context).padding.top,
+                    name: _name,
+                    walletService: walletService,
+                    walletStatus:
+                        walletService != null ? _status[walletService.id] : null,
+                    walletBusy:
+                        walletService != null && _opening == walletService.id,
+                    walletDisabled: _opening != null,
+                    onWalletTap: walletService != null
+                        ? () => _choose(walletService)
+                        : null,
+                  ),
+                ),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
                   sliver: _checkingModules && businessModules.isEmpty
@@ -441,65 +456,141 @@ class _ServiceChooserState extends State<ServiceChooser>
     );
   }
 
-  Widget _header(SellerService? walletService) {
-    final name = _name;
+}
+
+class _ChooserHeaderDelegate extends SliverPersistentHeaderDelegate {
+  static const double _titleBlockHeight = 124.0;
+
+  final double topInset;
+  final String name;
+  final SellerService? walletService;
+  final Future<ServiceStatus?>? walletStatus;
+  final bool walletBusy;
+  final bool walletDisabled;
+  final VoidCallback? onWalletTap;
+
+  const _ChooserHeaderDelegate({
+    required this.topInset,
+    required this.name,
+    required this.walletService,
+    required this.walletStatus,
+    required this.walletBusy,
+    required this.walletDisabled,
+    required this.onWalletTap,
+  });
+
+  bool get _hasWallet => walletService != null && onWalletTap != null;
+
+  @override
+  double get minExtent => topInset + (_hasWallet ? 162.0 : 80.0);
+
+  @override
+  double get maxExtent => minExtent + _titleBlockHeight;
+
+  @override
+  Widget build(
+      BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final range = maxExtent - minExtent;
+    final progress =
+        range > 0 ? (shrinkOffset / range).clamp(0.0, 1.0) : 0.0;
+    final titleOpacity = (1.0 - progress * 1.35).clamp(0.0, 1.0);
+    final currentTitleHeight = _titleBlockHeight * (1.0 - progress);
+
     return Container(
-      color: MyTheme.navy,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  padding: const EdgeInsets.all(7),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Image.asset("assets/logo/app_logo_small.png",
-                      fit: BoxFit.contain,
-                      semanticLabel: "Dokan"),
+      decoration: BoxDecoration(
+        color: MyTheme.navy,
+        boxShadow: progress > 0.05
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.16 * progress),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(name.isEmpty ? "Welcome back" : name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.body(
-                          size: 16,
-                          weight: FontWeight.w600,
-                          color: Colors.white)),
-                ),
-              ]),
-              const SizedBox(height: 22),
-              Text("Which business are you running now?",
-                  style: AppTheme.display(
-                      size: 26, color: Colors.white, height: 1.15)),
-              const SizedBox(height: 8),
-              Text("Each one has its own dashboard, orders and money.",
+              ]
+            : null,
+      ),
+      padding: EdgeInsets.fromLTRB(20, topInset + 16, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(
+              width: 48,
+              height: 48,
+              padding: const EdgeInsets.all(7),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Image.asset("assets/logo/app_logo_small.png",
+                  fit: BoxFit.contain, semanticLabel: "Dokan"),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(name.isEmpty ? "Welcome back" : name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTheme.body(
-                      size: 14, color: Colors.white.withValues(alpha: 0.72))),
-              if (walletService != null) ...[
-                const SizedBox(height: 18),
-                _HeaderWalletCard(
-                  status: _status[walletService.id],
-                  busy: _opening == walletService.id,
-                  disabled: _opening != null,
-                  onTap: () => _choose(walletService),
+                      size: 16, weight: FontWeight.w600, color: Colors.white)),
+            ),
+          ]),
+          ClipRect(
+            child: SizedBox(
+              height: currentTitleHeight,
+              width: double.infinity,
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                minHeight: 0,
+                maxHeight: _titleBlockHeight,
+                child: Opacity(
+                  opacity: titleOpacity,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 18),
+                      Text("Which business are you running now?",
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.display(
+                              size: 25, color: Colors.white, height: 1.15)),
+                      const SizedBox(height: 6),
+                      Text(
+                          "Each one has its own dashboard, orders and money.",
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.body(
+                              size: 13.5,
+                              color: Colors.white.withValues(alpha: 0.72))),
+                    ],
+                  ),
                 ),
-              ],
-            ],
+              ),
+            ),
           ),
-        ),
+          if (_hasWallet) ...[
+            const SizedBox(height: 14),
+            _HeaderWalletCard(
+              status: walletStatus,
+              busy: walletBusy,
+              disabled: walletDisabled,
+              onTap: onWalletTap!,
+            ),
+          ],
+        ],
       ),
     );
   }
 
+  @override
+  bool shouldRebuild(covariant _ChooserHeaderDelegate oldDelegate) {
+    return topInset != oldDelegate.topInset ||
+        name != oldDelegate.name ||
+        walletService?.id != oldDelegate.walletService?.id ||
+        walletStatus != oldDelegate.walletStatus ||
+        walletBusy != oldDelegate.walletBusy ||
+        walletDisabled != oldDelegate.walletDisabled;
+  }
 }
 
 class _HeaderWalletCard extends StatelessWidget {
