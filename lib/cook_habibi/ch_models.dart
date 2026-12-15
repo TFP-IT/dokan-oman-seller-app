@@ -249,6 +249,7 @@ class ChOrder {
   final DateTime? acceptDeadline;
   final List<String> nextActions;
   final String? cancelReason;
+  final String? prepVideoUrl;
   final DateTime? createdAt;
   final String currency;
 
@@ -271,11 +272,21 @@ class ChOrder {
     this.acceptDeadline,
     this.nextActions = const [],
     this.cancelReason,
+    this.prepVideoUrl,
     this.createdAt,
     this.currency = "OMR",
   });
 
   bool get isPickup => fulfilment == "pickup";
+  bool get hasPrepVideo => prepVideoUrl != null && prepVideoUrl!.isNotEmpty;
+  bool get canUploadPrepVideo {
+    if (!isPickup) {
+      return status == "accepted" ||
+          status == "preparing" ||
+          status == "ready_for_pickup";
+    }
+    return status == "accepted" || status == "preparing";
+  }
 
   factory ChOrder.fromJson(Map<String, dynamic> j) {
     final dish = chMap(j["dish"]);
@@ -303,6 +314,7 @@ class ChOrder {
       acceptDeadline: chDate(j["accept_deadline"]),
       nextActions: chStrList(j["next_actions"]),
       cancelReason: chStr(j["cancel_reason"]),
+      prepVideoUrl: chImageUrl(j, ["prep_video_url", "prep_video"]),
       createdAt: chDate(j["created_at"]),
       currency: chStr(j["currency"]) ?? "OMR",
     );

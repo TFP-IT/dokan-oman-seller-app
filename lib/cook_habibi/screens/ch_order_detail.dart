@@ -10,6 +10,7 @@ import 'package:active_ecommerce_seller_app/cook_habibi/screens/ch_orders.dart';
 import 'package:active_ecommerce_seller_app/my_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// Order detail with buttons from `next_actions` only (guide §6.1, §6.2).
 class ChOrderDetail extends StatefulWidget {
@@ -23,9 +24,12 @@ class ChOrderDetail extends StatefulWidget {
 
 class _ChOrderDetailState extends State<ChOrderDetail> {
   final _repo = ChRepository();
+  final _picker = ImagePicker();
   ChOrder? _order;
   Object? _error;
   String? _busyAction;
+  bool _uploadingVideo = false;
+  double _uploadProgress = 0;
   Timer? _ticker;
 
   /// One key per pending user action, kept for retries after a network error
@@ -37,7 +41,7 @@ class _ChOrderDetailState extends State<ChOrderDetail> {
     "preparing": "Start preparing",
     "ready": "Mark ready",
     "out-for-delivery": "Out for delivery",
-    "handover": "Hand over (enter code)",
+    "handover": "Confirm handover",
     "reject": "Reject",
   };
 
@@ -87,7 +91,7 @@ class _ChOrderDetailState extends State<ChOrderDetail> {
     } on ChApiException catch (e) {
       // server answered: the request is not remembered, start fresh next time
       if (e.status != 0) _keys.remove(action);
-      if (action != "handover") chToast(e.message);
+      chToast(e.message);
       if (e.status == 422 || e.status == 404) _load();
       return e;
     } catch (e) {
@@ -144,16 +148,90 @@ class _ChOrderDetailState extends State<ChOrderDetail> {
   }
 
   Future<void> _handover() async {
-    await showModalBottomSheet(
+    final ok = await showDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(MyTheme.radius_sheet))),
-      builder: (ctx) => _HandoverSheet(
-        onSubmit: (otp) => _run("handover", body: {"otp": otp}),
+      builder: (ctx) => AlertDialog(
+        title: const Text("Confirm handover?"),
+        content: const Text(
+          "Confirm that the customer has collected this order.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text("Cancel"),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: MyTheme.navy),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text("Confirm"),
+          ),
+        ],
       ),
     );
+    if (ok == true) {
+      await _run("handover", body: {});
+    }
+  }
+
+  Future<void> _pickAndUploadPrepVideo() async {
+    if (_uploadingVideo || _busyAction != null) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.videocam_outlined),
+              title: const Text("Record preparation video"),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.video_library_outlined),
+              title: const Text("Choose from gallery"),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    final picked = await _picker.pickVideo(
+      source: source,
+      maxDuration: const Duration(minutes: 2),
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _uploadingVideo = true;
+      _uploadProgress = 0;
+    });
+    try {
+      final res = await _repo.uploadPrepVideo(
+        widget.orderId,
+        picked.path,
+        onProgress: (p) {
+          if (mounted) setState(() => _uploadProgress = p);
+        },
+      );
+      chToast(res.message);
+      if (res.order != null && mounted) {
+        setState(() => _order = res.order);
+      }
+      await _load();
+    } on ChApiException catch (e) {
+      chToast(e.message);
+    } catch (e) {
+      chToastError(e);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _uploadingVideo = false;
+          _uploadProgress = 0;
+        });
+      }
+    }
   }
 
   @override
@@ -277,8 +355,12 @@ class _ChOrderDetailState extends State<ChOrderDetail> {
                 if (o.status == "out_for_delivery") ...[
                   const SizedBox(height: 12),
                   Text(
-                      "The rider confirms the customer's code. You don't need to do anything.",
+                      "The rider will confirm delivery upon handover. You don't need to do anything.",
                       style: AppTheme.body(size: 13, color: MyTheme.medium_grey)),
+                ],
+                if (o.canUploadPrepVideo || o.hasPrepVideo) ...[
+                  const SizedBox(height: 12),
+                  _prepVideoCard(o),
                 ],
                 const SizedBox(height: 12),
                 ChButton(
@@ -327,6 +409,67 @@ class _ChOrderDetailState extends State<ChOrderDetail> {
           style: AppTheme.body(
               size: 13, weight: FontWeight.w600, color: MyTheme.medium_grey)));
 
+  Widget _prepVideoCard(ChOrder o) {
+    final pct = (_uploadProgress * 100).round().clamp(0, 100);
+    return ChCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.videocam_outlined, size: 18, color: MyTheme.navy),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  "Preparation Video",
+                  style: AppTheme.body(
+                      size: 14, weight: FontWeight.w700, color: MyTheme.ink),
+                ),
+              ),
+              if (o.hasPrepVideo)
+                ChPill("Uploaded",
+                    bg: MyTheme.green.withValues(alpha: 0.12),
+                    fg: MyTheme.green)
+              else
+                const ChPill("Not uploaded"),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            o.hasPrepVideo
+                ? "Your preparation video is attached to this order."
+                : o.isPickup
+                    ? "Upload a short clip of food preparation while accepted or preparing."
+                    : "Upload a short clip of food preparation (allowed while accepted, preparing, or ready for pickup).",
+            style: AppTheme.body(size: 13, color: MyTheme.medium_grey),
+          ),
+          if (_uploadingVideo) ...[
+            const SizedBox(height: 12),
+            LinearProgressIndicator(
+              value: _uploadProgress > 0 ? _uploadProgress : null,
+              color: MyTheme.navy,
+              backgroundColor: MyTheme.paper,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              "Uploading video... $pct%",
+              style: AppTheme.body(size: 12, color: MyTheme.medium_grey),
+            ),
+          ] else if (o.canUploadPrepVideo) ...[
+            const SizedBox(height: 12),
+            ChButton(
+              label: o.hasPrepVideo
+                  ? "Replace preparation video"
+                  : "Upload preparation video",
+              outlined: o.hasPrepVideo,
+              onPressed: _busyAction == null ? _pickAndUploadPrepVideo : null,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _line(IconData icon, String text, {bool copy = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
@@ -357,125 +500,4 @@ class _ChOrderDetailState extends State<ChOrderDetail> {
                   color: MyTheme.ink)),
         ]),
       );
-}
-
-/// 4-digit pickup code keypad (guide §6.2 pickup orders).
-class _HandoverSheet extends StatefulWidget {
-  final Future<ChApiException?> Function(String otp) onSubmit;
-
-  const _HandoverSheet({required this.onSubmit});
-
-  @override
-  State<_HandoverSheet> createState() => _HandoverSheetState();
-}
-
-class _HandoverSheetState extends State<_HandoverSheet> {
-  String _code = "";
-  String? _error;
-  bool _busy = false;
-
-  void _tap(String d) {
-    if (_busy) return;
-    setState(() {
-      _error = null;
-      if (d == "<") {
-        if (_code.isNotEmpty) _code = _code.substring(0, _code.length - 1);
-      } else if (_code.length < 4) {
-        _code += d;
-      }
-    });
-  }
-
-  Future<void> _submit() async {
-    setState(() => _busy = true);
-    final err = await widget.onSubmit(_code);
-    if (!mounted) return;
-    if (err == null) {
-      Navigator.pop(context);
-      return;
-    }
-    setState(() {
-      _busy = false;
-      _code = "";
-      if (err.status == 429 ||
-          err.message.toLowerCase().contains("too many")) {
-        _error = "Too many wrong codes. Please try again in 15 minutes.";
-      } else {
-        _error = err.fieldError("otp") ?? err.message;
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "<"];
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text("Enter the customer's pickup code",
-              style: AppTheme.display(size: 18)),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(4, (i) {
-              final filled = i < _code.length;
-              return Container(
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                width: 52,
-                height: 60,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(MyTheme.radius_control),
-                  border: Border.all(
-                      color: _error != null
-                          ? MyTheme.red
-                          : (filled ? MyTheme.navy : MyTheme.hairline),
-                      width: 1.5),
-                ),
-                child: Text(filled ? _code[i] : "",
-                    style: AppTheme.display(size: 26)),
-              );
-            }),
-          ),
-          SizedBox(
-            height: 36,
-            child: _error == null
-                ? null
-                : Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text(_error!,
-                        textAlign: TextAlign.center,
-                        style: AppTheme.body(size: 13, color: MyTheme.red)),
-                  ),
-          ),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 2,
-            children: keys
-                .map((k) => k.isEmpty
-                    ? const SizedBox()
-                    : InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => _tap(k),
-                        child: Center(
-                          child: k == "<"
-                              ? const Icon(Icons.backspace_outlined)
-                              : Text(k, style: AppTheme.display(size: 24)),
-                        ),
-                      ))
-                .toList(),
-          ),
-          const SizedBox(height: 12),
-          ChButton(
-              label: "Confirm handover",
-              busy: _busy,
-              onPressed: _code.length == 4 ? _submit : null),
-        ]),
-      ),
-    );
-  }
 }

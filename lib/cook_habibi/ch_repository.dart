@@ -112,6 +112,71 @@ class ChRepository {
     );
   }
 
+  /// Uploads a preparation video for [orderId]. Files <= 1.5 MB are sent in a
+  /// single request; larger files are sliced into 1.5 MB chunks to stay under
+  /// PHP's 2 MB upload limit.
+  Future<({String message, ChOrder? order})> uploadPrepVideo(
+    int orderId,
+    String filePath, {
+    void Function(double progress)? onProgress,
+  }) async {
+    const chunkSize = 1500 * 1024; // 1.5 MB
+    final file = File(filePath);
+    final totalBytes = await file.length();
+    if (totalBytes <= 0) {
+      throw ChApiException(0, "Selected video file is empty.");
+    }
+
+    if (totalBytes <= chunkSize) {
+      onProgress?.call(0.2);
+      final res = await ChApi.multipart(
+        ChApi.seller("orders/$orderId/prep-video"),
+        files: {"video": filePath},
+      );
+      onProgress?.call(1.0);
+      final d = _data(res);
+      return (
+        message: _message(res, "Preparation video uploaded."),
+        order: d.isEmpty ? null : ChOrder.fromJson(d),
+      );
+    }
+
+    final totalChunks = (totalBytes / chunkSize).ceil();
+    final uploadId = ChApi.newIdempotencyKey();
+    final fileName = file.uri.pathSegments.isNotEmpty
+        ? file.uri.pathSegments.last
+        : "prep_video.mp4";
+    final raf = await file.open();
+    dynamic lastRes;
+    try {
+      for (var i = 0; i < totalChunks; i++) {
+        final bytes = await raf.read(chunkSize);
+        lastRes = await ChApi.multipartBytes(
+          ChApi.seller("orders/$orderId/prep-video/chunk"),
+          fields: {
+            "upload_id": uploadId,
+            "chunk_index": "$i",
+            "total_chunks": "$totalChunks",
+            "file_name": fileName,
+          },
+          fileField: "chunk",
+          bytes: bytes,
+          filename: "$fileName.part$i",
+        );
+        onProgress?.call((i + 1) / totalChunks);
+      }
+    } finally {
+      await raf.close();
+    }
+
+    final d = _data(lastRes);
+    final orderJson = d.containsKey("id") ? d : chMap(d["order"]);
+    return (
+      message: _message(lastRes, "Preparation video uploaded."),
+      order: orderJson.isEmpty ? null : ChOrder.fromJson(orderJson),
+    );
+  }
+
   // ---- dishes (§7) ----------------------------------------------------------
 
   Future<ChPage<ChDish>> dishes({String? status, int page = 1}) async {

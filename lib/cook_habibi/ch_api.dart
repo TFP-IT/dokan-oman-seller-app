@@ -124,6 +124,27 @@ class ChApi {
     });
   }
 
+  /// `multipart/form-data` upload for an in-memory byte slice (used by chunked
+  /// preparation video uploads).
+  static Future<dynamic> multipartBytes(
+    String fullUrl, {
+    Map<String, String> fields = const {},
+    required String fileField,
+    required List<int> bytes,
+    required String filename,
+    bool auth = true,
+  }) {
+    return _send(() async {
+      final req = http.MultipartRequest("POST", Uri.parse(fullUrl));
+      req.headers.addAll(headers(auth: auth, json: false));
+      req.fields.addAll(fields);
+      req.files.add(
+          http.MultipartFile.fromBytes(fileField, bytes, filename: filename));
+      final streamed = await req.send().timeout(const Duration(seconds: 90));
+      return http.Response.fromStream(streamed);
+    });
+  }
+
   /// Sends a request. On 409 (same idempotency key still running) waits and
   /// retries with the same request, up to 3 times.
   static Future<dynamic> _send(Future<http.Response> Function() call,
