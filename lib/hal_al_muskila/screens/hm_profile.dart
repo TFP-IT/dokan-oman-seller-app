@@ -48,6 +48,7 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
   Set<String> _selectedSubCategoryIds = {};
   bool _allowCustomBargain = true;
   String? _avatarPath;
+  String _initialSkillsText = "";
 
   @override
   void initState() {
@@ -63,39 +64,7 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
       ]);
       final p = res[0] as HmProfile;
       final m = res[1] as HmMeta?;
-      _name.text = p.name;
-      _title.text = p.professionTitle;
-      _visit.text = p.visitPrice.toStringAsFixed(3);
-      _hourly.text = p.hourlyRate.toStringAsFixed(3);
-      _exp.text = p.experienceYears.toString();
-      _bio.text = p.bio;
-      _skills.text = p.skills.join(", ");
-      _minBargain.text = p.minCustomPrice.toStringAsFixed(3);
-      _bargainP1.text =
-          p.bargainPrices.isNotEmpty
-              ? p.bargainPrices[0].toStringAsFixed(3)
-              : "";
-      _bargainP2.text =
-          p.bargainPrices.length > 1
-              ? p.bargainPrices[1].toStringAsFixed(3)
-              : "";
-      _bargainP3.text =
-          p.bargainPrices.length > 2
-              ? p.bargainPrices[2].toStringAsFixed(3)
-              : "";
-      _bargainQ1.text =
-          p.bargainQuotas.isNotEmpty ? p.bargainQuotas[0].toString() : "";
-      _bargainQ2.text =
-          p.bargainQuotas.length > 1 ? p.bargainQuotas[1].toString() : "";
-      _bargainQ3.text =
-          p.bargainQuotas.length > 2 ? p.bargainQuotas[2].toString() : "";
-      _categoryId = p.categoryId;
-      _selectedCategoryIds = {
-        ...p.categoryIds,
-        if (p.categoryId.isNotEmpty) p.categoryId,
-      };
-      _selectedSubCategoryIds = {...p.subCategoryIds};
-      _allowCustomBargain = p.allowCustomBargain;
+      _syncControllersFromProfile(p);
       if (mounted) {
         setState(() {
           _profile = p;
@@ -106,6 +75,43 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
+  }
+
+  void _syncControllersFromProfile(HmProfile p) {
+    _name.text = p.name;
+    _title.text = p.professionTitle;
+    _visit.text = p.visitPrice.toStringAsFixed(3);
+    _hourly.text = p.hourlyRate.toStringAsFixed(3);
+    _exp.text = p.experienceYears.toString();
+    _bio.text = p.bio;
+    _skills.text = p.skills.join(", ");
+    _initialSkillsText = _skills.text;
+    _minBargain.text = p.minCustomPrice.toStringAsFixed(3);
+    _bargainP1.text =
+        p.bargainPrices.isNotEmpty
+            ? p.bargainPrices[0].toStringAsFixed(3)
+            : "";
+    _bargainP2.text =
+        p.bargainPrices.length > 1
+            ? p.bargainPrices[1].toStringAsFixed(3)
+            : "";
+    _bargainP3.text =
+        p.bargainPrices.length > 2
+            ? p.bargainPrices[2].toStringAsFixed(3)
+            : "";
+    _bargainQ1.text =
+        p.bargainQuotas.isNotEmpty ? p.bargainQuotas[0].toString() : "";
+    _bargainQ2.text =
+        p.bargainQuotas.length > 1 ? p.bargainQuotas[1].toString() : "";
+    _bargainQ3.text =
+        p.bargainQuotas.length > 2 ? p.bargainQuotas[2].toString() : "";
+    _categoryId = p.categoryId;
+    _selectedCategoryIds = {
+      ...p.categoryIds,
+      if (p.categoryId.isNotEmpty) p.categoryId,
+    };
+    _selectedSubCategoryIds = {...p.subCategoryIds};
+    _allowCustomBargain = p.allowCustomBargain;
   }
 
   Future<void> _save() async {
@@ -152,13 +158,15 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
         changes["experience_years"] = exp;
       }
       if (_bio.text.trim() != p.bio) changes["bio"] = _bio.text.trim();
-      final sk =
-          _skills.text
-              .split(",")
-              .map((e) => e.trim())
-              .where((e) => e.isNotEmpty)
-              .toList();
-      if (sk.join(",") != p.skills.join(",")) changes["skills"] = sk;
+      if (_skills.text.trim() != _initialSkillsText.trim()) {
+        final sk =
+            _skills.text
+                .split(",")
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
+        changes["skills"] = sk.length > 20 ? sk.take(20).toList() : sk;
+      }
       if (_allowCustomBargain != p.allowCustomBargain) {
         changes["allow_custom_bargain"] = _allowCustomBargain;
       }
@@ -214,6 +222,7 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
               ? await _repo.profile().catchError((_) => updated)
               : updated;
       if (!mounted) return;
+      _syncControllersFromProfile(refreshed);
       setState(() {
         _profile = refreshed;
         _avatarPath = null;
@@ -222,6 +231,7 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
       hmToast("Profile updated.");
     } on HmApiException catch (e) {
       if (mounted) {
+        _syncControllersFromProfile(p);
         setState(() {
           _errors = e.errors;
           _saving = false;
@@ -229,7 +239,10 @@ class _HmProfileScreenState extends State<HmProfileScreen> {
       }
       hmToast(e.message);
     } catch (e) {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        _syncControllersFromProfile(p);
+        setState(() => _saving = false);
+      }
       hmToastError(e);
     }
   }
