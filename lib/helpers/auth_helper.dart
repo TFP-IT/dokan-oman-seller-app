@@ -16,14 +16,16 @@ class AuthHelper {
     }
   }
 
-  clearUserData() {
+  Future<void> clearUserData() async {
     SystemConfig.systemUser = null;
     is_logged_in.$ = false;
-    is_logged_in.save();
     access_token.$ = "";
-    access_token.save();
     seller_id.$ = 0;
-    seller_id.save();
+    await Future.wait([
+      is_logged_in.save(),
+      access_token.save(),
+      seller_id.save(),
+    ]);
   }
 
   Future<LoginResponse> fetch_and_set() async {

@@ -1222,111 +1222,7 @@ class _OrderDetailsState extends State<OrderDetails> {
                   SizedBox(
                     width: (MediaQuery.of(context).size.width - (32.0)) / 2,
                     // (total_screen_width - padding)/2
-                    child: _orderDetails.shippingAddress != null
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _orderDetails.shippingAddress.name != null
-                                  ? Text(
-                                      "${LangText(context: context).getLocal().name_ucf}: ${_orderDetails.shippingAddress.name}",
-                                      maxLines: 3,
-                                      style: TextStyle(
-                                          color: MyTheme.grey_153,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w400),
-                                    )
-                                  : Container(),
-                              _orderDetails.shippingAddress.email != null
-                                  ? Text(
-                                      "${LangText(context: context).getLocal().email_ucf}: ${_orderDetails.shippingAddress.email}",
-                                      maxLines: 3,
-                                      style: TextStyle(
-                                          color: MyTheme.grey_153,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w400),
-                                    )
-                                  : Container(),
-                              Text(
-                                "${LangText(context: context).getLocal().address_ucf}: ${_orderDetails.shippingAddress.address}",
-                                maxLines: 3,
-                                style: TextStyle(
-                                    color: MyTheme.grey_153,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400),
-                              ),
-                              Text(
-                                "${LangText(context: context).getLocal().city_ucf}: ${_orderDetails.shippingAddress.city}",
-                                maxLines: 3,
-                                style: TextStyle(
-                                    color: MyTheme.grey_153,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400),
-                              ),
-                              Text(
-                                "${LangText(context: context).getLocal().country_ucf}: ${_orderDetails.shippingAddress.country}",
-                                maxLines: 3,
-                                style: TextStyle(
-                                    color: MyTheme.grey_153,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400),
-                              ),
-                              Text(
-                                "${LangText(context: context).getLocal().state_ucf}: ${_orderDetails.shippingAddress.state}",
-                                maxLines: 3,
-                                style: TextStyle(
-                                    color: MyTheme.grey_153,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400),
-                              ),
-                              Text(
-                                "${LangText(context: context).getLocal().phone_ucf}: ${_orderDetails.shippingAddress.phone}",
-                                maxLines: 3,
-                                style: TextStyle(
-                                    color: MyTheme.grey_153,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400),
-                              ),
-                              Text(
-                                "${LangText(context: context).getLocal().postal_code_ucf}: ${_orderDetails.shippingAddress.postalCode}",
-                                maxLines: 3,
-                                style: TextStyle(
-                                    color: MyTheme.grey_153,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _orderDetails.pickupPoint.name != null
-                                  ? Text(
-                                      "${LangText(context: context).getLocal().name_ucf}: ${_orderDetails.pickupPoint.name}",
-                                      maxLines: 3,
-                                      style: TextStyle(
-                                          color: MyTheme.grey_153,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w400),
-                                    )
-                                  : Container(),
-                              Text(
-                                "${LangText(context: context).getLocal().address_ucf}: ${_orderDetails.pickupPoint.address}",
-                                maxLines: 3,
-                                style: TextStyle(
-                                    color: MyTheme.grey_153,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400),
-                              ),
-                              Text(
-                                "${LangText(context: context).getLocal().phone_ucf}: ${_orderDetails.pickupPoint.phone}",
-                                maxLines: 3,
-                                style: TextStyle(
-                                    color: MyTheme.grey_153,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400),
-                              ),
-                            ],
-                          ),
+                    child: _buildShippingAddresses(),
                   ),
                   Spacer(),
                   Text(
@@ -1462,4 +1358,51 @@ class _OrderDetailsState extends State<OrderDetails> {
       ),
     );
   }
+
+  Widget _addrLine(String label, String? value) {
+    if (value == null || value.isEmpty || value == "null") {
+      return const SizedBox.shrink();
+    }
+    return Text(
+      "$label: $value",
+      maxLines: 3,
+      style: TextStyle(
+          color: MyTheme.grey_153, fontSize: 12, fontWeight: FontWeight.w400),
+    );
+  }
+
+  Widget _buildShippingAddresses() {
+    final List<ShippingAddress> list =
+        (_orderDetails?.shippingAddresses as List<ShippingAddress>?) ?? [];
+    if (list.isEmpty) {
+      return Text("-",
+          style: TextStyle(color: MyTheme.grey_153, fontSize: 12));
+    }
+    final l = LangText(context: context).getLocal();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (int i = 0; i < list.length; i++)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _addrLine(l.name_ucf, list[i].name),
+                if (list.length > 1 && list[i].shares != null)
+                  _addrLine("Shares", "${list[i].shares}"),
+                _addrLine(l.email_ucf, list[i].email?.toString()),
+                _addrLine(l.address_ucf, list[i].address),
+                _addrLine(l.city_ucf, list[i].city),
+                _addrLine(l.state_ucf, list[i].state),
+                _addrLine(l.country_ucf, list[i].country),
+                _addrLine(l.phone_ucf, list[i].phone),
+                _addrLine(l.postal_code_ucf, list[i].postalCode),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
 }
